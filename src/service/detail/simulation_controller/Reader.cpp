@@ -22,12 +22,6 @@ using nlohmann::json;
 namespace service::simulation_controller
 {
 
-static void require(const json &j, std::string_view key, const std::filesystem::path &path)
-{
-    if (!j.contains(key))
-        STAR_THROW(std::string{"Missing required field '"} + std::string{key} + "' in " + path.string());
-}
-
 static LinearFogInfo CalcSteps(const LinearFogInfo &start, const LinearFogInfo &stop)
 {
     return {util::CalcDiff(start.nearDist, stop.nearDist), util::CalcDiff(start.farDist, stop.farDist)};
@@ -70,6 +64,11 @@ static SimulationData LoadBoundsInfoFromFile(const std::filesystem::path &path)
 {
     SimulationData data;
 
+    auto require = [](const json &j, std::string_view key, const std::filesystem::path &path) {
+        if (!j.contains(key))
+            STAR_THROW(std::string{"Missing required field '"} + std::string{key} + "' in " + path.string());
+    };
+
     try
     {
         std::ifstream is(path, std::ios::binary);
@@ -110,6 +109,9 @@ static SimulationData LoadBoundsInfoFromFile(const std::filesystem::path &path)
 
             require(j, "enabled_fog_types", path);
             from_json(j["enabled_fog_types"], data.fogStatus);
+
+            require(j, "selected_skyboxes", path);
+            data.selectedSkyboxes = j["selected_skyboxes"];
         }
     }
     catch (const nlohmann::json::out_of_range &ex)

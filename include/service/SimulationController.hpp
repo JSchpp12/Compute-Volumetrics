@@ -7,7 +7,6 @@
 #include "service/detail/simulation_controller/SimulationDataSource.hpp"
 
 #include <starlight/policy/command/ListenFor.hpp>
-#include <starlight/virtual/StarCamera.hpp>
 
 #include <memory>
 #include <optional>
@@ -28,6 +27,28 @@ using ListenForCameraInfo = star::policy::command::ListenFor<T, sim_controller::
                                                              sim_controller::get_simulation_camera_info::GetTypeName,
                                                              &T::onGetSimulationCameraInfo>;
 
+class Volume;
+
+namespace star
+{
+class StarCamera;
+
+namespace core
+{
+class WorkerPool;
+} // namespace core
+
+namespace job
+{
+class TaskManager;
+} // namespace job
+
+namespace service
+{
+struct InitParameters;
+} // namespace service
+} // namespace star
+
 class SimulationControllerService
 {
   public:
@@ -37,6 +58,7 @@ class SimulationControllerService
     SimulationControllerService &operator=(const SimulationControllerService &) = delete;
     SimulationControllerService(SimulationControllerService &&);
     SimulationControllerService &operator=(SimulationControllerService &&);
+    ~SimulationControllerService() = default;
 
     void init();
 
@@ -57,11 +79,11 @@ class SimulationControllerService
     bool isDone() const;
 
   private:
+    service::simulation_controller::SimulationDataSource m_activeSimulation;
     std::string m_controllerFilePath;
     double m_worldHeightAtCenterTerrain;
     int m_stepCounter = 0;
     Fog::Type m_fogTypeTracker = Fog::Type::sNone;
-    service::simulation_controller::SimulationDataSource m_activeSimulation;
     bool m_isPrimed = false;
     bool m_cameraPositioned = false;
     star::core::CommandBus *m_cmd = nullptr;
@@ -71,7 +93,6 @@ class SimulationControllerService
     ListenForCameraInfo<SimulationControllerService> m_onGetCameraInfo;
 
     std::optional<CameraSweepInfo> getCameraInfo();
-    void switchFogType(Fog::Type newType, Volume &volume, star::StarCamera &camera);
     void incrementLinear(Volume &volume, float t) const;
     void incrementExp(Volume &volume, float t) const;
     void incrementMarched(Volume &volume, float t) const;

@@ -1,8 +1,8 @@
 #pragma once
 
-#include "service/detail/simulation_controller/SimulationSteps.hpp"
 #include "service/detail/simulation_controller/CameraController.hpp"
 #include "service/detail/simulation_controller/FogEnabler.hpp"
+#include "service/detail/simulation_controller/SimulationSteps.hpp"
 
 #include <glm/glm.hpp>
 
@@ -16,7 +16,8 @@ struct SimulationData
     SimulationSteps steps;
     CameraController cameraController;
     FogEnabler fogStatus;
-    int initialCameraHeightAboveGround; 
+    int initialCameraHeightAboveGround;
     std::optional<glm::vec3> startCameraPosition;
+    std::vector<std::string> selectedSkyboxes;
 };
 } // namespace service::simulation_controller

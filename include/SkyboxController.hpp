@@ -28,9 +28,6 @@ class SkyboxContext;
 
 /// @brief App-owned runtime skybox selection and creation: cached library registrations, the initial object, and
 /// pending selections.
-/// @details The library scan and sidecar reads live in `star::skybox::service::SkyboxFileService`; the service is
-/// passive. This controller creates the initial skybox object, caches the registration view, and asks the service for
-/// one entry's info when applying a later swap. Not thread-safe: all methods run on the render/main thread.
 class SkyboxController
 {
   public:
@@ -52,28 +49,18 @@ class SkyboxController
     SkyboxController &operator=(SkyboxController &&) = delete;
 
     /// @brief Creates the initial skybox object and caches the library registrations.
-    /// @details Resolves the registration matching @p configuredTexturePath, builds its resource through
-    /// loader::LoadSkybox, and returns the renderable object. Must run before the scene's render phases are built so
-    /// the object joins the offscreen phase. This controller is the only caller that creates the initial skybox; later
-    /// selections swap the same object's material. The first call blocks on the library scan and sidecar reads.
     /// @throws When the library is empty or the configured entry cannot be resolved.
     std::shared_ptr<star::StarObject> createSkybox(star::core::device::DeviceContext &context,
                                                    star::skybox::SkyboxContext &skyboxContext,
                                                    const std::filesystem::path &configuredTexturePath);
 
     /// @brief Stores the pass that renders the skybox and subscribes to swap-rollback notifications.
-    /// @details Later swaps register their transfer waits and one-shot setup on this pass. The controller must be
-    /// detached before the device's event bus is destroyed.
     void attachSkybox(star::core::device::DeviceContext &context, const star::Handle &passCommandBuffer);
 
     /// @brief Unsubscribe from the device event bus (call before the DeviceContext is cleaned up).
     void detachSkybox(star::common::EventBus &eventBus);
 
     /// @brief Applies a pending selection, if one exists.
-    /// @details Must run after the owning pass has been triggered for this frame. Resolves the requested entry's info
-    /// through the service, builds the material, and submits the swap. Updates activeHandle() only when
-    /// MaterialService accepts the swap. Rejects the selection while an earlier swap is still awaiting its recording
-    /// result, so a single in-flight record is always enough to restore the active handle on rollback.
     void apply(star::core::device::DeviceContext &context, star::skybox::SkyboxContext &skyboxContext);
 
     /// @brief Requests a selection by handle. The GUI calls this; the latest request wins.

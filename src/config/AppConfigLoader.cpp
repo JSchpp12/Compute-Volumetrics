@@ -189,8 +189,6 @@ std::unique_ptr<AppConfigInfo> AppConfigLoader::ApplyCliOverrides(int argc, char
         cfg->volumeName = std::move(*v);
     if (auto v = util::CmdLine::TryGetArgValue(argc, argv, "--terrain"))
         cfg->terrainDir = std::move(*v);
-    if (auto v = util::CmdLine::TryGetArgValue(argc, argv, "--skybox"))
-        cfg->skyboxPath = std::move(*v);
     if (auto v = util::CmdLine::TryGetArgValue(argc, argv, "--controller"))
         cfg->simControllerPath = std::move(*v);
     if (auto v = util::CmdLine::TryGetArgValue(argc, argv, "--config"))

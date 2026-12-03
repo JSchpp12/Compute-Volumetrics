@@ -383,7 +383,8 @@ void Application::frameUpdate(star::core::SystemContext &context)
     bool updatedSim = !CheckIfControllerIsDone(d.getCmdBus());
     if (updatedSim)
     {
-        const auto result = TriggerSimUpdate(d.getCmdBus(), *m_volume, *m_mainScene->getCamera());
+        const auto result =
+            TriggerSimUpdate(d.getCmdBus(), *m_volume, *m_mainScene->getCamera(), m_skyboxController);
         if (m_debugCubeInfo.has_value() && result.cameraViewDirection)
             placeDebugCubes(m_mainScene->getCamera()->getForwardVector(), m_mainScene->getCamera()->getPosition());
 
@@ -484,9 +485,10 @@ void Application::triggerImageRecord(star::core::device::DeviceContext &context,
 }
 
 sim_controller::UpdateStatus Application::TriggerSimUpdate(star::core::CommandBus &cmd, Volume &volume,
-                                                           star::StarCamera &camera)
+                                                           star::StarCamera &camera,
+                                                           SkyboxController &skyboxController)
 {
-    sim_controller::TriggerUpdate trigger(volume, camera);
+    sim_controller::TriggerUpdate trigger(volume, camera, skyboxController);
     cmd.submit(trigger);
 
     return trigger.getReply().get();

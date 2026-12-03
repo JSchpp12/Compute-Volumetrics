@@ -120,7 +120,8 @@ class Application : public star::StarApplication
     static bool CheckIfControllerIsDone(star::core::CommandBus &cmd);
 
     static sim_controller::UpdateStatus TriggerSimUpdate(star::core::CommandBus &cmd, Volume &volume,
-                                                         star::StarCamera &camera);
+                                                         star::StarCamera &camera,
+                                                         SkyboxController &skyboxController);
 
     std::vector<std::shared_ptr<star::StarObject>> parseSceneObjects(star::core::device::DeviceContext &context,
                                                                      std::shared_ptr<star::StarCamera> camera,

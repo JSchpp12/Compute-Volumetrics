@@ -170,7 +170,7 @@ void InteractiveApplication::frameUpdate(star::core::SystemContext &context)
 
     if (m_triggerScreenshot)
     {
-        TriggerSimUpdate(d.getCmdBus(), *m_volume, *m_mainScene->getCamera());
+        TriggerSimUpdate(d.getCmdBus(), *m_volume, *m_mainScene->getCamera(), m_skyboxController);
         // triggerScreenshot(d);
         m_flipScreenshotState = false;
         m_triggerScreenshot = false;

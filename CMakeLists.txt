@@ -148,7 +148,6 @@ set(${PROJECT_NAME}_SOURCES
 	"src/service/ImageMetricManager.cpp"
 	"src/command/image_metrics/TriggerCapture.cpp"
 	"src/command/image_metrics/GetTransferCopyPass.cpp"
-	"src/command/sim_controller/TriggerUpdate.cpp"
 	"src/command/sim_controller/CheckIfDone.cpp"
 	"src/command/sim_controller/GetSimulationFocusAreaCoverage.cpp"
 	"src/command/sim_controller/GetSimulationCameraInfo.cpp"

@@ -1,36 +1,40 @@
 #include "service/SimulationController.hpp"
 
+#include "Volume.hpp"
 #include "service/detail/simulation_controller/CameraController.hpp"
 #include "service/detail/simulation_controller/Writer.hpp"
 #include "service/detail/simulation_controller/camera_controller/Circle.hpp"
 #include "util/FieldOfView.hpp"
 
 #include <starlight/command/FileIO/WriteToFile.hpp>
+#include <starlight/service/InitParameters.hpp>
+#include <starlight/virtual/StarCamera.hpp>
 
 #include <star_common/helper/PathHelpers.hpp>
 
 #include <filesystem>
 
 SimulationControllerService::SimulationControllerService(std::string controllerFilePath)
-    : m_controllerFilePath(std::move(controllerFilePath)), m_worldHeightAtCenterTerrain(0.0), m_stepCounter(0),
-      m_fogTypeTracker(Fog::Type::sNone), m_onTriggerUpdate(*this), m_onListenForDone(*this), m_onGetCameraInfo(*this)
+    : m_activeSimulation(), m_controllerFilePath(std::move(controllerFilePath)), m_worldHeightAtCenterTerrain(0.0),
+      m_stepCounter(0), m_fogTypeTracker(Fog::Type::sNone), m_onTriggerUpdate(*this), m_onListenForDone(*this),
+      m_onGetCameraInfo(*this)
 {
 }
 
 SimulationControllerService::SimulationControllerService(std::string controllerFilePath, std::shared_ptr<bool> doneFlag)
-    : m_controllerFilePath(std::move(controllerFilePath)), m_worldHeightAtCenterTerrain(0.0), m_stepCounter(0),
-      m_fogTypeTracker(Fog::Type::sNone), m_onTriggerUpdate(*this), m_onListenForDone(*this), m_onGetCameraInfo(*this),
-      m_doneFlag(std::move(doneFlag))
+    : m_activeSimulation(), m_controllerFilePath(std::move(controllerFilePath)), m_worldHeightAtCenterTerrain(0.0),
+      m_stepCounter(0), m_fogTypeTracker(Fog::Type::sNone), m_onTriggerUpdate(*this), m_onListenForDone(*this),
+      m_onGetCameraInfo(*this), m_doneFlag(std::move(doneFlag))
 {
 }
 
 SimulationControllerService::SimulationControllerService(SimulationControllerService &&other)
-    : m_controllerFilePath(std::move(other.m_controllerFilePath)),
+    : m_activeSimulation(std::move(other.m_activeSimulation)),
+      m_controllerFilePath(std::move(other.m_controllerFilePath)),
       m_worldHeightAtCenterTerrain(std::move(other.m_worldHeightAtCenterTerrain)),
       m_stepCounter(std::move(other.m_stepCounter)), m_fogTypeTracker(std::move(other.m_fogTypeTracker)),
-      m_activeSimulation(std::move(other.m_activeSimulation)), m_isPrimed(other.m_isPrimed),
-      m_cameraPositioned(other.m_cameraPositioned), m_cmd(other.m_cmd), m_doneFlag(other.m_doneFlag),
-      m_onTriggerUpdate(*this), m_onListenForDone(*this), m_onGetCameraInfo(*this)
+      m_isPrimed(other.m_isPrimed), m_cameraPositioned(other.m_cameraPositioned), m_cmd(other.m_cmd),
+      m_doneFlag(other.m_doneFlag), m_onTriggerUpdate(*this), m_onListenForDone(*this), m_onGetCameraInfo(*this)
 {
     if (m_cmd != nullptr)
     {
@@ -118,10 +122,6 @@ void SimulationControllerService::init()
     }
 
     m_stepCounter = 1000000;
-}
-
-void SimulationControllerService::switchFogType(Fog::Type newType, Volume &volume, star::StarCamera &camera)
-{
 }
 
 void SimulationControllerService::onCheckIfDone(sim_controller::CheckIfDone &cmd) const

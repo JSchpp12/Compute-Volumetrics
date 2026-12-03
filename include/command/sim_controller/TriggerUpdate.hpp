@@ -1,10 +1,14 @@
 #pragma once
 
-#include "Volume.hpp"
-
-#include <starlight/virtual/StarCamera.hpp>
-
 #include <star_common/IServiceCommandWithReply.hpp>
+
+class SkyboxController;
+class Volume;
+
+namespace star
+{
+class StarCamera;
+}
 
 namespace sim_controller
 {
@@ -31,18 +35,14 @@ struct TriggerUpdate : public star::common::IServiceCommandWithReply<UpdateStatu
         return trigger_update::GetTypeName();
     }
 
-    TriggerUpdate(Volume &volume, star::StarCamera &camera)
-        : star::common::IServiceCommandWithReply<UpdateStatus>(), volume(volume), camera(camera)
-    {
-    }
-
-    TriggerUpdate(Volume &volume, star::StarCamera &camera, uint16_t type)
-        : star::common::IServiceCommandWithReply<UpdateStatus>(std::move(type)), volume(volume), camera(camera)
+    TriggerUpdate(Volume &volume, star::StarCamera &camera, SkyboxController &skyboxController)
+        : volume(volume), camera(camera), skyboxController(skyboxController)
     {
     }
 
     Volume &volume;
     star::StarCamera &camera;
+    SkyboxController &skyboxController;
 };
 
 } // namespace sim_controller
