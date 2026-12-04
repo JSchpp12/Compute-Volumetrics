@@ -1,5 +1,6 @@
 #include "service/detail/image_metric_manager/SharedBufferWriteValidityMaskPayload.hpp"
 
+#include <starlight/core/logging/LoggingFactory.hpp>
 #include <starlight/job/tasks/actions/WritePngMaskAction.hpp>
 
 #include <algorithm>

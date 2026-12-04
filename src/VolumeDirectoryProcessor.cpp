@@ -4,6 +4,7 @@
 
 #include <starlight/common/ConfigFile.hpp>
 #include <starlight/core/Exceptions.hpp>
+#include <starlight/core/logging/LoggingFactory.hpp>
 
 #include <tbb/tbb.h>
 

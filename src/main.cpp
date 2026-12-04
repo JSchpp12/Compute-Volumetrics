@@ -2,6 +2,7 @@
 #include "util/CmdLine.hpp"
 
 #include <starlight/core/Exceptions.hpp>
+#include <starlight/core/ExceptionsFactory.hpp>
 
 #include <cstdlib>
 #include <string>

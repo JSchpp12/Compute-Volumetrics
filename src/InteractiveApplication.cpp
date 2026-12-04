@@ -8,6 +8,7 @@
 #include <star_windowing/command/CreateGui.hpp>
 #include <starlight/command/command_order/TriggerPass.hpp>
 #include <starlight/core/json/glm_json.hpp>
+#include <starlight/core/logging/LoggingFactory.hpp>
 #include <starlight/event/TriggerScreenshot.hpp>
 
 #include <star_common/helper/StringHelpers.hpp>
@@ -246,7 +247,7 @@ void InteractiveApplication::onKeyRelease(const int &key, const int &scancode, c
         nlohmann::json d;
         d["position"] = m_mainScene->getCamera()->getPosition();
         d["forward"] = m_mainScene->getCamera()->getForwardVector();
-        star::core::info(d);
+        star::core::logging::info(d);
     }
 
     if (key == GLFW_KEY_RIGHT)

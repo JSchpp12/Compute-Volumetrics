@@ -1,5 +1,6 @@
 #include "service/detail/image_metric_manager/SharedBufferWriteDistanceMaskPayload.hpp"
 
+#include <starlight/core/logging/LoggingFactory.hpp>
 #include <starlight/job/tasks/actions/WriteTiffImageAction.hpp>
 
 #include <algorithm>
