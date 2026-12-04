@@ -16,6 +16,11 @@
 #include <optional>
 #include <vector>
 
+namespace star
+{
+class Light;
+} // namespace star
+
 class Application : public star::StarApplication
 {
   public:
@@ -51,11 +56,11 @@ class Application : public star::StarApplication
         uint8_t numUniqueCubes{0};
     };
 
+    SkyboxController m_skyboxController;
     LoaderFn m_loaderFn;
     /// App-held skybox conversion cache. Created during loadScene() and reset in shutdown(), which runs while the
     /// device is still alive (the documented destroy-before-DeviceContext ordering rule).
     std::unique_ptr<star::skybox::SkyboxContext> m_skyboxContext;
-    SkyboxController m_skyboxController;
     std::filesystem::path m_imageOutputDir;
     std::string m_terrainDir;
     std::string m_skyboxPath;
@@ -120,8 +125,7 @@ class Application : public star::StarApplication
     static bool CheckIfControllerIsDone(star::core::CommandBus &cmd);
 
     static sim_controller::UpdateStatus TriggerSimUpdate(star::core::CommandBus &cmd, Volume &volume,
-                                                         star::StarCamera &camera,
-                                                         SkyboxController &skyboxController);
+                                                         star::StarCamera &camera, SkyboxController &skyboxController);
 
     std::vector<std::shared_ptr<star::StarObject>> parseSceneObjects(star::core::device::DeviceContext &context,
                                                                      std::shared_ptr<star::StarCamera> camera,

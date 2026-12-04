@@ -1,35 +1,9 @@
 #pragma once
 
-#include "Color.hpp"
-#include "ConfigFile.hpp"
-#include "FileHelpers.hpp"
-#include "GeometryHelpers.hpp"
-#include "Light.hpp"
 #include "Ray.hpp"
-#include "ScreenMaterial.hpp"
-#include "StarCamera.hpp"
-#include "StarCommandBuffer.hpp"
-#include "VertColorMaterial.hpp"
-#include "Vertex.hpp"
-#include "VolumeDirectoryProcessor.hpp"
 #include "VolumeRenderPhaseProvider.hpp"
 #include "renderer/VolumeRenderPhase.hpp"
-
-namespace star
-{
-class StarScene;
-}
-#include "starlight/ShaderResolver.hpp"
 #include "starlight/object/StarObject.hpp"
-
-#include <openvdb/Grid.h>
-#include <openvdb/openvdb.h>
-#include <openvdb/tools/GridTransformer.h>
-#include <openvdb/tools/Interpolation.h>
-#include <openvdb/tools/LevelSetSphere.h>
-#include <openvdb/tools/RayTracer.h>
-
-#include <tbb/tbb.h>
 
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/ext.hpp>
@@ -42,6 +16,13 @@ class StarScene;
 #include <string_view>
 
 constexpr auto NUM_THREADS = 20;
+
+namespace star
+{
+class ShaderResolver;
+class StarCamera;
+class StarScene;
+} // namespace star
 
 enum Phase_Function
 {
@@ -86,15 +67,15 @@ class Volume : public star::StarObject
     bool rayMarchToVolumeBoundry = false;
     bool rayMarchToAABB = false;
 
-    virtual ~Volume() = default;
     Volume(star::core::device::DeviceContext &context, std::string vdbPath, const size_t &numFramesInFlight,
            std::shared_ptr<star::StarCamera> camera, const uint32_t &screenWidth, const uint32_t &screenHeight,
            std::shared_ptr<star::core::renderer::FrameData> frameData, star::ShaderResolver &shaderResolver);
+    virtual ~Volume() = default;
 
     /// <summary>
     /// Expensive, only call when necessary.
     /// </summary>
-    void updateGridTransforms();
+    // void updateGridTransforms();
 
     virtual void prepRender(star::core::device::DeviceContext &context, star::Handle commandBuffer) override;
 
@@ -213,22 +194,18 @@ class Volume : public star::StarObject
     std::unique_ptr<VolumeRenderPhaseProvider> m_phaseProvider = nullptr;
     star::StarScene *m_scene = nullptr;
     star::Handle m_volumePhaseHandle;
-
-    VolumeRenderPhase *getVolumePhase();
-    const VolumeRenderPhase *getVolumePhase() const;
     std::array<glm::vec4, 2> aabbBounds;
     std::array<glm::vec4, 2> gridWorldAABB;
     glm::vec2 screenDimensions{};
-    openvdb::FloatGrid::Ptr grid{};
     uint32_t computeQueueFamily = 0;
     uint32_t graphicsQueueFamily = 0;
 
+    VolumeRenderPhase *getVolumePhase();
+    const VolumeRenderPhase *getVolumePhase() const;
     void initVolume(star::core::device::DeviceContext &context, std::string vdbFilePath,
                     std::shared_ptr<star::core::renderer::FrameData> frameData);
 
     void loadModel(star::core::device::DeviceContext &context, const std::string &filePath);
-
-    void convertToFog(openvdb::FloatGrid::Ptr &grid);
 
     std::vector<star::StarMesh> loadMeshes(star::core::device::DeviceContext &context) override;
 
@@ -291,8 +268,6 @@ class Volume : public star::StarObject
     //                                                      const std::array<glm::vec3, 2> &aabbHit,
     //                                                      openvdb::FloatGrid::Ptr grid, const float &t0,
     //                                                      const float &t1);
-
-    static openvdb::Mat4R getTransform(const glm::mat4 &objectDisplayMat);
 
     static void RecordQueueFamilyInfo(star::core::device::DeviceContext &context, uint32_t &computeQueueFamilyIndex,
                                       uint32_t &graphicsQueueFamilyIndex);

@@ -4,14 +4,21 @@
 #include "FogData.hpp"
 #include "LevelSetData.hpp"
 #include "ManagerRenderResource.hpp"
+#include "ScreenMaterial.hpp"
+#include "StarCamera.hpp"
 #include "TransferRequest_IndicesInfo.hpp"
 #include "TransferRequest_VertInfo.hpp"
+#include "Vertex.hpp"
+#include "VolumeDirectoryProcessor.hpp"
 #include "VolumeFile.hpp"
 #include "render_system/fog/TransmittanceMapConfig.hpp"
 #include "render_system/fog/const/PipelineVariantNames.hpp"
 
 #include <cassert>
 
+#include <openvdb/Grid.h>
+
+#include <starlight/ShaderResolver.hpp>
 #include <starlight/core/Exceptions.hpp>
 #include <starlight/core/device/managers/Material.hpp>
 #include <starlight/core/helper/queue/QueueHelpers.hpp>
@@ -98,35 +105,6 @@ void Volume::loadModel(star::core::device::DeviceContext &context, const std::st
     const auto worldAabb = fileData.getWorldAABB();
     this->gridWorldAABB[0] = glm::vec4(worldAabb[0], 1.0f);
     this->gridWorldAABB[1] = glm::vec4(worldAabb[1], 1.0f);
-}
-
-void Volume::convertToFog(openvdb::FloatGrid::Ptr &grid)
-{
-    const float outside = grid->background();
-    const float width = 2.0f * outside;
-
-    // Visit and update all of the grid's active values, which correspond to
-    // voxels on the narrow band.
-    for (openvdb::FloatGrid::ValueOnIter iter = grid->beginValueOn(); iter; ++iter)
-    {
-        float dist = iter.getValue();
-        iter.setValue((outside - dist) / width);
-    }
-
-    // Visit all of the grid's inactive tile and voxel values and update the
-    // values that correspond to the interior region.
-    for (openvdb::FloatGrid::ValueOffIter iter = grid->beginValueOff(); iter; ++iter)
-    {
-        if (iter.getValue() < 0.0)
-        {
-            iter.setValue(1.0);
-            iter.setValueOff();
-        }
-    }
-    // Set exterior voxels to 0.
-    openvdb::tools::changeBackground(grid->tree(), 0.0f);
-
-    grid->setGridClass(openvdb::GridClass::GRID_FOG_VOLUME);
 }
 
 void Volume::recordPreRenderPassCommands(vk::CommandBuffer commandBuffer,
@@ -252,19 +230,19 @@ void Volume::initVolume(star::core::device::DeviceContext &context, std::string 
         star::Handle{}, std::move(vdbFilePath), this->camera, this->aabbBounds);
 }
 
-void Volume::updateGridTransforms()
-{
-    openvdb::FloatGrid::Ptr newGrid = this->grid->copy();
-    newGrid->setTransform(this->grid->transformPtr());
-    openvdb::Mat4R transform = getTransform(getInstance().getDisplayMatrix());
+// void Volume::updateGridTransforms()
+// {
+//     openvdb::FloatGrid::Ptr newGrid = this->grid->copy();
+//     newGrid->setTransform(this->grid->transformPtr());
+//     openvdb::Mat4R transform = getTransform(getInstance().getDisplayMatrix());
 
-    openvdb::tools::GridTransformer transformer(transform);
+//     openvdb::tools::GridTransformer transformer(transform);
 
-    transformer.transformGrid<openvdb::tools::BoxSampler, openvdb::FloatGrid>(*this->grid, *newGrid);
+//     transformer.transformGrid<openvdb::tools::BoxSampler, openvdb::FloatGrid>(*this->grid, *newGrid);
 
-    this->grid = newGrid;
-    this->grid->pruneGrid();
-}
+//     this->grid = newGrid;
+//     this->grid->pruneGrid();
+// }
 
 float Volume::calcExp(const float &stepSize, const float &sigma)
 {
@@ -310,21 +288,6 @@ std::vector<star::StarMesh> Volume::loadMeshes(star::core::device::DeviceContext
 
     return {star::StarMesh{vertBuffer, indBuffer, verts, inds, m_materialHandles.at(0), this->aabbBounds[0],
                            this->aabbBounds[1], false}};
-}
-
-openvdb::Mat4R Volume::getTransform(const glm::mat4 &objectDisplayMat)
-{
-    std::unique_ptr<float> rawData = std::unique_ptr<float>(new float[16]);
-
-    for (int i = 0; i < 4; i++)
-    {
-        for (int j = 0; j < 4; j++)
-        {
-            rawData.get()[(i * 4) + j] = objectDisplayMat[j][i];
-        }
-    }
-
-    return openvdb::Mat4R(rawData.get());
 }
 
 void Volume::RecordQueueFamilyInfo(star::core::device::DeviceContext &device, uint32_t &computeQueueFamilyIndex,
