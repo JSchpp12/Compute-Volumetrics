@@ -2,39 +2,33 @@
 
 #include "Volume.hpp"
 #include "service/detail/simulation_controller/CameraController.hpp"
-#include "service/detail/simulation_controller/Writer.hpp"
 #include "service/detail/simulation_controller/camera_controller/Circle.hpp"
 #include "util/FieldOfView.hpp"
 
-#include <starlight/command/FileIO/WriteToFile.hpp>
 #include <starlight/service/InitParameters.hpp>
 #include <starlight/virtual/StarCamera.hpp>
-
-#include <star_common/helper/PathHelpers.hpp>
 
 #include <filesystem>
 
 SimulationControllerService::SimulationControllerService(std::string controllerFilePath)
-    : m_activeSimulation(), m_controllerFilePath(std::move(controllerFilePath)), m_worldHeightAtCenterTerrain(0.0),
-      m_stepCounter(0), m_fogTypeTracker(Fog::Type::sNone), m_onTriggerUpdate(*this), m_onListenForDone(*this),
-      m_onGetCameraInfo(*this)
+    : m_activeSimulation(), m_controllerFilePath(std::move(controllerFilePath)), m_stepCounter(0),
+      m_fogTypeTracker(Fog::Type::sNone), m_onTriggerUpdate(*this), m_onListenForDone(*this), m_onGetCameraInfo(*this)
 {
 }
 
 SimulationControllerService::SimulationControllerService(std::string controllerFilePath, std::shared_ptr<bool> doneFlag)
-    : m_activeSimulation(), m_controllerFilePath(std::move(controllerFilePath)), m_worldHeightAtCenterTerrain(0.0),
-      m_stepCounter(0), m_fogTypeTracker(Fog::Type::sNone), m_onTriggerUpdate(*this), m_onListenForDone(*this),
-      m_onGetCameraInfo(*this), m_doneFlag(std::move(doneFlag))
+    : m_activeSimulation(), m_controllerFilePath(std::move(controllerFilePath)), m_stepCounter(0),
+      m_fogTypeTracker(Fog::Type::sNone), m_onTriggerUpdate(*this), m_onListenForDone(*this), m_onGetCameraInfo(*this),
+      m_doneFlag(std::move(doneFlag))
 {
 }
 
 SimulationControllerService::SimulationControllerService(SimulationControllerService &&other)
     : m_activeSimulation(std::move(other.m_activeSimulation)),
-      m_controllerFilePath(std::move(other.m_controllerFilePath)),
-      m_worldHeightAtCenterTerrain(std::move(other.m_worldHeightAtCenterTerrain)),
-      m_stepCounter(std::move(other.m_stepCounter)), m_fogTypeTracker(std::move(other.m_fogTypeTracker)),
-      m_isPrimed(other.m_isPrimed), m_cameraPositioned(other.m_cameraPositioned), m_cmd(other.m_cmd),
-      m_doneFlag(other.m_doneFlag), m_onTriggerUpdate(*this), m_onListenForDone(*this), m_onGetCameraInfo(*this)
+      m_controllerFilePath(std::move(other.m_controllerFilePath)), m_stepCounter(std::move(other.m_stepCounter)),
+      m_fogTypeTracker(std::move(other.m_fogTypeTracker)), m_isPrimed(other.m_isPrimed),
+      m_cameraPositioned(other.m_cameraPositioned), m_cmd(other.m_cmd), m_doneFlag(other.m_doneFlag),
+      m_onTriggerUpdate(*this), m_onListenForDone(*this), m_onGetCameraInfo(*this)
 {
     if (m_cmd != nullptr)
     {
@@ -48,7 +42,6 @@ SimulationControllerService &SimulationControllerService::operator=(SimulationCo
     if (this != &other)
     {
         m_controllerFilePath = std::move(other.m_controllerFilePath);
-        m_worldHeightAtCenterTerrain = std::move(other.m_worldHeightAtCenterTerrain);
         m_stepCounter = std::move(other.m_stepCounter);
         m_fogTypeTracker = std::move(other.m_fogTypeTracker);
         m_activeSimulation = std::move(other.m_activeSimulation);
@@ -79,13 +72,6 @@ void SimulationControllerService::cleanupListeners(star::core::CommandBus &cmdBu
     m_onTriggerUpdate.cleanup(cmdBus);
     m_onListenForDone.cleanup(cmdBus);
     m_onGetCameraInfo.cleanup(cmdBus);
-}
-
-static void WriteDefaultControllerInfo(star::core::CommandBus &cmdBus, const std::string &path)
-{
-    auto writePayload = star::job::tasks::io::WritePayload{path, service::simulation_controller::Writer{}};
-    auto writeCmd = star::command::file_io::WriteToFile(star::job::tasks::io::CreateWriteTask(std::move(writePayload)));
-    cmdBus.submit(writeCmd);
 }
 
 void SimulationControllerService::onTriggerUpdate(sim_controller::TriggerUpdate &cmd)

@@ -81,7 +81,6 @@ class SimulationControllerService
   private:
     service::simulation_controller::SimulationDataSource m_activeSimulation;
     std::string m_controllerFilePath;
-    double m_worldHeightAtCenterTerrain;
     int m_stepCounter = 0;
     Fog::Type m_fogTypeTracker = Fog::Type::sNone;
     bool m_isPrimed = false;
