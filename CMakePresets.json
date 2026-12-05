@@ -123,22 +123,29 @@
             }
         },
         {
+            "name": "cfg-release-base",
+            "hidden": true,
+            "cacheVariables": {
+                "BUILD_UNIT_TESTS": "OFF"
+            }
+        },
+        {
             "name": "cfg-release",
             "hidden": true,
+            "inherits": "cfg-release-base",
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Release",
                 "HEADLESS": "OFF",
-                "VCPKG_MANIFEST_FEATURES": "windowed",
-                "BUILD_UNIT_TESTS": "OFF"
+                "VCPKG_MANIFEST_FEATURES": "windowed"
             }
         },
         {
             "name": "cfg-release-headless",
             "hidden": true,
+            "inherits": "cfg-release-base",
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Release",
-                "HEADLESS": "ON",
-                "BUILD_UNIT_TESTS": "OFF"
+                "HEADLESS": "ON"
             }
         },
         {
@@ -151,6 +158,7 @@
         {
             "name": "cfg-relwithdebinfo",
             "hidden": true,
+            "inherits": "cfg-release-base",
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "RelWithDebInfo",
                 "HEADLESS": "OFF",

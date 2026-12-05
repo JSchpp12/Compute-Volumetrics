@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.26)
+cmake_minimum_required(VERSION 4.0)
 
 project(compute_volumetrics
 	DESCRIPTION "Rendering application to compute fog"
@@ -357,7 +357,7 @@ endif()
 
 if (MSVC)
 	target_compile_options(${PROJECT_NAME}_lib PUBLIC 
-		$<$<CXX_COMPILER_ID:MSVC>:/bigobj /MP /EHsc /Zc:__cplusplus> 
+		$<$<CXX_COMPILER_ID:MSVC>:/bigobj /Zc:__cplusplus> 
 	)
 endif()
 
@@ -399,7 +399,7 @@ target_link_libraries(${PROJECT_NAME}
 )
 star_enable_warnings(${PROJECT_NAME})
 
-option(BUILD_UNIT_TESTS "Build unit tests" ON)
+option(BUILD_UNIT_TESTS "Build unit tests" OFF)
 
 if (BUILD_UNIT_TESTS)
 	add_subdirectory(tests)

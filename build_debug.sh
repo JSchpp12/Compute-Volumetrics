@@ -21,6 +21,6 @@ mkdir build/Debug
 
 cd build/Debug
 
-cmake -DCMAKE_TOOLCHAIN_FILE="../../extern/vcpkg/scripts/buildsystems/vcpkg.cmake" -DCMAKE_BUILD_TYPE=Debug ../../
+cmake -DCMAKE_TOOLCHAIN_FILE="../../extern/vcpkg/scripts/buildsystems/vcpkg.cmake" -DCMAKE_BUILD_TYPE=Debug -DBUILD_UNIT_TESTS=ON ../../
 
 cmake --build . --config Debug
