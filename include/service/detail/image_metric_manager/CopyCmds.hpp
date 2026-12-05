@@ -4,10 +4,13 @@
 #include "service/detail/image_metric_manager/CopySrcResources.hpp"
 
 #include <starlight/core/device/DeviceContext.hpp>
+#include <starlight/core/device/managers/Queue.hpp>
 #include <starlight/core/device/managers/Semaphore.hpp>
 #include <starlight/data_structure/dynamic/ThreadSharedObjectPool.hpp>
 #include <starlight/wrappers/graphics/StarBuffers/Buffer.hpp>
+#include <starlight/wrappers/graphics/StarCommandBuffer.hpp>
 #include <starlight/wrappers/graphics/StarQueue.hpp>
+
 
 #include <optional>
 #include <span>

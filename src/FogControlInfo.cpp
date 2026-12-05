@@ -1,6 +1,7 @@
 #include "FogControlInfo.hpp"
 
 #include <starlight/core/Exceptions.hpp>
+#include <starlight/core/device/managers/GraphicsContainer.hpp>
 #include <starlight/core/helper/queue/QueueHelpers.hpp>
 #include <starlight/maker/buffer/MakeBuffer.hpp>
 

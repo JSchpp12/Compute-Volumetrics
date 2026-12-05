@@ -2,14 +2,15 @@
 
 #include "OffscreenRenderPhase.hpp"
 
+#include <star_common/HandleTypeRegistry.hpp>
 #include <starlight/command/command_order/DeclarePass.hpp>
 #include <starlight/core/Exceptions.hpp>
+#include <starlight/core/device/managers/GraphicsContainer.hpp>
 #include <starlight/core/device/managers/Semaphore.hpp>
 #include <starlight/core/device/system/event/ManagerRequest.hpp>
 #include <starlight/core/helper/queue/QueueHelpers.hpp>
 #include <starlight/core/renderer/RenderPhaseHelpers.hpp>
 
-#include <star_common/HandleTypeRegistry.hpp>
 
 OffscreenRenderPhaseProvider::OffscreenRenderPhaseProvider(star::core::device::DeviceContext &context,
                                                            std::vector<std::shared_ptr<star::StarObject>> objects,

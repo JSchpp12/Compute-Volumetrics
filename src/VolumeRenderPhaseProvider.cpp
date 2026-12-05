@@ -29,14 +29,13 @@
 #include "starlight/command/transfer/SubmitTextureTransfer.hpp"
 #include "wrappers/graphics/policies/SubmitDescriptorRequestsPolicy.hpp"
 
-#include <star_terrain/rendering/DataRoles.hpp>
-#include <star_terrain/rendering/TerrainShadowRenderPhase.hpp>
-
 #include <star_common/FrameTracker.hpp>
 #include <star_common/HandleTypeRegistry.hpp>
-
+#include <star_terrain/rendering/DataRoles.hpp>
+#include <star_terrain/rendering/TerrainShadowRenderPhase.hpp>
 #include <starlight/command/command_order/DeclarePass.hpp>
 #include <starlight/core/Exceptions.hpp>
+#include <starlight/core/device/managers/GraphicsContainer.hpp>
 #include <starlight/core/device/managers/Semaphore.hpp>
 #include <starlight/core/device/system/event/ManagerRequest.hpp>
 #include <starlight/core/helper/queue/QueueHelpers.hpp>

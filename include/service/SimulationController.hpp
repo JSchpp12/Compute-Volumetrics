@@ -8,10 +8,12 @@
 
 #include <starlight/policy/command/ListenFor.hpp>
 #include <starlight/virtual/StarCamera.hpp>
+#include <starlight/service/InitParameters.hpp>
 
 #include <memory>
 #include <optional>
 #include <string>
+
 
 template <typename T>
 using ListenForTriggerUpdate =

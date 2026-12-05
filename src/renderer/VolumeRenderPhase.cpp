@@ -6,9 +6,11 @@
 #include <starlight/core/Exceptions.hpp>
 #include <starlight/core/device/managers/Buffer.hpp>
 #include <starlight/core/device/managers/Image.hpp>
+#include <starlight/core/device/managers/Pipeline.hpp>
 #include <starlight/core/logging/LoggingFactory.hpp>
 #include <starlight/core/transfer/RegisterTransferWait.hpp>
 #include <starlight/maker/buffer/MakeBuffer.hpp>
+
 
 #include <cassert>
 #include <cstdint>

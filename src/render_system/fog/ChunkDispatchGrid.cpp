@@ -5,6 +5,7 @@
 
 #include <star_common/FrameTracker.hpp>
 #include <starlight/core/helper/queue/QueueHelpers.hpp>
+#include <starlight/core/device/managers/GraphicsContainer.hpp>
 
 using namespace render_system::fog;
 using namespace render_system::fog::commands;

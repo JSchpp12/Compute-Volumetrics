@@ -5,6 +5,7 @@
 #include "service/detail/image_metric_manager/CopySrcResources.hpp"
 
 #include <starlight/core/device/DeviceContext.hpp>
+#include <starlight/core/device/managers/Queue.hpp>
 
 namespace service::image_metric_manager
 {

@@ -10,14 +10,15 @@
 #include "render_system/fog/TransmittanceMapConfig.hpp"
 #include "render_system/fog/const/PipelineVariantNames.hpp"
 
-#include <cassert>
-
 #include <starlight/core/Exceptions.hpp>
+#include <starlight/core/device/managers/GraphicsContainer.hpp>
 #include <starlight/core/device/managers/Material.hpp>
 #include <starlight/core/helper/queue/QueueHelpers.hpp>
 #include <starlight/core/logging/LoggingFactory.hpp>
 #include <starlight/material/MaterialProvider.hpp>
 #include <starlight/virtual/StarScene.hpp>
+
+#include <cassert>
 
 static std::vector<std::unique_ptr<star::IMaterialProvider>> MakeScreenMaterialProviders()
 {

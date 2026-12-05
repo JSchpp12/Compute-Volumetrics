@@ -12,6 +12,7 @@
 
 #include <array>
 #include <memory>
+#include <glm/glm.hpp>
 
 
 class VisibilityDistanceCompute
