@@ -1,11 +1,12 @@
-cmake_minimum_required(VERSION 4.0)
+cmake_minimum_required(VERSION 3.26)
 
 project(compute_volumetrics
 	DESCRIPTION "Rendering application to compute fog"
 	LANGUAGES C CXX
-	VERSION 1.6.11
+	VERSION 1.6.12
 )
 
+option(BUILD_UNIT_TESTS "Build unit tests" OFF)
 option(STAR_ENABLE_UBSAN "Enable UBSan" OFF)
 option(STAR_ENABLE_WARNINGS "Enable Warnings" OFF)
 if (STAR_ENABLE_UBSAN)
@@ -64,6 +65,11 @@ set(starlight_common_DIR "${CMAKE_BINARY_DIR}/extern/Starlight-Common" CACHE PAT
 # ships with the app's Runtime component; its dev artifacts stay in
 # "Unspecified" and are excluded from the distributable.
 set(STARLIGHT_TERRAIN_RUNTIME_COMPONENT Runtime)
+
+# Parallel cl.exe within each project
+if (MSVC AND CMAKE_GENERATOR MATCHES "Visual Studio")
+	add_compile_options(/MP)
+endif()
 
 add_subdirectory("extern/Starlight-Common")
 add_subdirectory("extern/starlight")
@@ -399,8 +405,6 @@ target_link_libraries(${PROJECT_NAME}
 )
 star_enable_warnings(${PROJECT_NAME})
 
-option(BUILD_UNIT_TESTS "Build unit tests" OFF)
-
 if (BUILD_UNIT_TESTS)
 	add_subdirectory(tests)
 	star_enable_warnings(unit_tests)
@@ -664,4 +668,6 @@ include(CPack)
 
 include(CTest)
 enable_testing()
-find_package(GTest CONFIG REQUIRED)
+if (BUILD_UNIT_TESTS)
+	find_package(GTest CONFIG REQUIRED)
+endif()

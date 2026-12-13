@@ -11,7 +11,6 @@
 #include <starlight/core/transfer/RegisterTransferWait.hpp>
 #include <starlight/maker/buffer/MakeBuffer.hpp>
 
-
 #include <cassert>
 #include <cstdint>
 #include <functional>

@@ -11,7 +11,6 @@
 #include <starlight/core/helper/queue/QueueHelpers.hpp>
 #include <starlight/core/renderer/RenderPhaseHelpers.hpp>
 
-
 OffscreenRenderPhaseProvider::OffscreenRenderPhaseProvider(star::core::device::DeviceContext &context,
                                                            std::vector<std::shared_ptr<star::StarObject>> objects,
                                                            std::shared_ptr<std::vector<star::Light>> lights,

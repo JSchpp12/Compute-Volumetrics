@@ -11,7 +11,7 @@ namespace service::image_metric_manager
 {
 void SharedBufferWriteValidityMaskPayload::operator()()
 {
-    star::core::logging::info("Beginning file write - " + path); 
+    star::core::logging::info("Beginning file write - " + path);
     bufferHandle->waitForCopyToDstBufferDone();
     bufferHandle->ensureMapped();
 
@@ -40,6 +40,6 @@ void SharedBufferWriteValidityMaskPayload::operator()()
     }
 
     bufferHandle->ensureUnmapped();
-    star::core::logging::info("Finished file write - " + path); 
+    star::core::logging::info("Finished file write - " + path);
 }
 } // namespace service::image_metric_manager

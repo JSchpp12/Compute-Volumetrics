@@ -15,7 +15,6 @@
 #include <starlight/core/logging/LoggingFactory.hpp>
 #include <starlight/event/TriggerScreenshot.hpp>
 
-
 #include <iostream>
 #include <string>
 

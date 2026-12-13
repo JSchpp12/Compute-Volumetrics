@@ -11,7 +11,6 @@
 #include <starlight/wrappers/graphics/StarCommandBuffer.hpp>
 #include <starlight/wrappers/graphics/StarQueue.hpp>
 
-
 #include <optional>
 #include <span>
 

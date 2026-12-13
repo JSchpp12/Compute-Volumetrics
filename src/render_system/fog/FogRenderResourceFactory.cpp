@@ -20,7 +20,6 @@
 #include <starlight/maker/texture/MakeTexture.hpp>
 #include <starlight/wrappers/graphics/StarTextures/Texture.hpp>
 
-
 #include <vk_mem_alloc.h>
 
 #include <memory>

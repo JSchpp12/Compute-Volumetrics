@@ -109,7 +109,7 @@
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Debug",
                 "HEADLESS": "OFF",
-                "VCPKG_MANIFEST_FEATURES": "windowed",
+                "VCPKG_MANIFEST_FEATURES": "windowed;tests",
                 "BUILD_UNIT_TESTS": "ON"
             }
         },
@@ -119,6 +119,7 @@
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Debug",
                 "HEADLESS": "ON",
+                "VCPKG_MANIFEST_FEATURES": "tests",
                 "BUILD_UNIT_TESTS": "ON"
             }
         },
@@ -171,7 +172,7 @@
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Debug",
                 "HEADLESS": "OFF",
-                "VCPKG_MANIFEST_FEATURES": "windowed",
+                "VCPKG_MANIFEST_FEATURES": "windowed;tests",
                 "BUILD_UNIT_TESTS": "ON",
                 "CMAKE_C_FLAGS": "-fsanitize=undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -g",
                 "CMAKE_CXX_FLAGS": "-fsanitize=undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -g",
@@ -185,6 +186,7 @@
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Debug",
                 "HEADLESS": "ON",
+                "VCPKG_MANIFEST_FEATURES": "tests",
                 "BUILD_UNIT_TESTS": "ON",
                 "CMAKE_C_FLAGS": "-fsanitize=undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -g",
                 "CMAKE_CXX_FLAGS": "-fsanitize=undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -g",
@@ -198,7 +200,7 @@
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Debug",
                 "HEADLESS": "OFF",
-                "VCPKG_MANIFEST_FEATURES": "windowed",
+                "VCPKG_MANIFEST_FEATURES": "windowed;tests",
                 "BUILD_UNIT_TESTS": "ON",
                 "CMAKE_C_FLAGS": "-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -g",
                 "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -g",
@@ -212,6 +214,7 @@
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Debug",
                 "HEADLESS": "ON",
+                "VCPKG_MANIFEST_FEATURES": "tests",
                 "BUILD_UNIT_TESTS": "ON",
                 "CMAKE_C_FLAGS": "-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -g",
                 "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -g",
@@ -225,7 +228,7 @@
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Debug",
                 "HEADLESS": "OFF",
-                "VCPKG_MANIFEST_FEATURES": "windowed",
+                "VCPKG_MANIFEST_FEATURES": "windowed;tests",
                 "BUILD_UNIT_TESTS": "ON",
                 "CMAKE_C_FLAGS": "-fsanitize=thread -fno-sanitize-recover=all -fno-omit-frame-pointer -g",
                 "CMAKE_CXX_FLAGS": "-fsanitize=thread -fno-sanitize-recover=all -fno-omit-frame-pointer -g",
@@ -239,6 +242,7 @@
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Debug",
                 "HEADLESS": "ON",
+                "VCPKG_MANIFEST_FEATURES": "tests",
                 "BUILD_UNIT_TESTS": "ON",
                 "CMAKE_C_FLAGS": "-fsanitize=thread -fno-sanitize-recover=all -fno-omit-frame-pointer -g",
                 "CMAKE_CXX_FLAGS": "-fsanitize=thread -fno-sanitize-recover=all -fno-omit-frame-pointer -g",

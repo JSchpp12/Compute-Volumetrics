@@ -28,9 +28,12 @@ if exist "%appBuilderDir%" (
     echo Initializing StarlightAppBuilder Project && cd /d "%appBuilderDir%" && call "%appBuilderDir%\init.bat"
 )
 
-REM Configure and build
+REM Configure and build with CMake's default generator (Visual Studio).
+REM CMakeLists.txt enables /MP for the Visual Studio generator (mapped to the
+REM vcxproj MultiProcessorCompilation element); windowed installs the
+REM glfw3/imgui deps that HEADLESS=OFF (the default) needs.
 cd /d "%wpath%\build\Debug"
-cmake -DCMAKE_TOOLCHAIN_FILE="%wpath%\extern\vcpkg\scripts\buildsystems\vcpkg.cmake" -DCMAKE_BUILD_TYPE=Debug -DBUILD_UNIT_TESTS=ON ../../
+cmake -DCMAKE_TOOLCHAIN_FILE="%wpath%\extern\vcpkg\scripts\buildsystems\vcpkg.cmake" -DCMAKE_BUILD_TYPE=Debug -DBUILD_UNIT_TESTS=ON "-DVCPKG_MANIFEST_FEATURES=windowed;tests" ../../
 cmake --build . --config Debug
 
 ENDLOCAL
