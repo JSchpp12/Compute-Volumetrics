@@ -1,9 +1,8 @@
-#include "SkyboxController.hpp"
+﻿#include "SkyboxController.hpp"
 
 #include "loader/SceneLoaders.hpp"
 
-#include <star_skybox/command/GetAllSkyboxRegistrations.hpp>
-#include <star_skybox/command/GetSkyboxRegistrationByHandle.hpp>
+#include <star_skybox/command/GetSkyboxRegistration.hpp>
 #include <star_skybox/context/SkyboxContext.hpp>
 #include <star_skybox/maker/MakeSkybox.hpp>
 
@@ -14,6 +13,7 @@
 #include <starlight/core/transfer/RegisterTransferWait.hpp>
 #include <starlight/object/StarObject.hpp>
 
+#include <string>
 #include <utility>
 
 std::shared_ptr<star::StarObject> SkyboxController::createSkybox(star::core::device::DeviceContext &context,
@@ -24,23 +24,27 @@ std::shared_ptr<star::StarObject> SkyboxController::createSkybox(star::core::dev
     m_pending.reset();
     m_inFlight.reset();
 
-    star::skybox::command::GetAllSkyboxRegistrations command;
+    star::skybox::command::GetSkyboxRegistration command;
     context.getCmdBus().submit(command);
-    const auto reply = command.getReply().get();
+    // The reply is a non-copyable view into the command; anything kept must be copied out now.
+    const auto &registrations = command.getReply();
 
-    if (reply.registrations.empty())
+    if (!registrations)
+        STAR_THROW("Skybox library lookup failed: " + std::string{registrations.error().what()});
+
+    if (registrations.empty())
         STAR_THROW("Skybox library is empty; cannot create the initial skybox");
 
     // The registration list is sorted (display name, then filename), so the first entry is a stable default. Selections
     // made after startup go through request()/apply().
-    const auto &initial = reply.registrations.front();
+    const auto &initial = registrations.front();
 
     if (!initial.info.has_value())
-        STAR_THROW("Failed to resolve skybox '" + initial.displayName + "': " + initial.error);
+        STAR_THROW("Failed to resolve skybox '" + initial.getDisplayName() + "': " + initial.error);
 
     // The single skybox creator: the object and its initial resource are built together. Later selections swap the
     // same object's material resource through apply().
-    m_skybox = loader::LoadSkybox(context, skyboxContext, initial.texturePath, *initial.info);
+    m_skybox = loader::LoadSkybox(context, skyboxContext, initial.getTexturePath(), *initial.info);
     m_committed = initial.handle;
 
     m_cachedActiveInfo = *initial.info;
@@ -120,15 +124,23 @@ void SkyboxController::apply(star::core::device::DeviceContext &context, star::s
     }
 
     // Resolve the requested entry through the file service; this runs once per actual swap.
-    star::skybox::command::GetSkyboxRegistrationByHandle lookup{requested};
+    star::skybox::command::GetSkyboxRegistration lookup{star::skybox::command::ByHandle{requested}};
     context.getCmdBus().submit(lookup);
-    const auto entry = lookup.getReply().get();
-    if (!entry.has_value())
+    const auto &reply = lookup.getReply();
+    if (!reply)
     {
-        star::core::logging::warning("Skybox swap requested for an unknown handle; ignoring: ", entry.error().what());
+        star::core::logging::warning("Skybox swap requested for an unknown handle; ignoring: ", reply.error().what());
         m_pending.reset();
         return;
     }
+    if (reply.empty())
+    {
+        star::core::logging::warning("Skybox swap requested for an unknown handle; ignoring");
+        m_pending.reset();
+        return;
+    }
+
+    const auto &entry = reply.front();
 
     const auto &materials = m_skybox->getMaterialHandles();
     if (materials.empty())
@@ -142,15 +154,15 @@ void SkyboxController::apply(star::core::device::DeviceContext &context, star::s
     const bool swapPending = m_inFlight.has_value() && m_inFlight->material == materials.front();
     if (swapPending)
     {
-        star::core::logging::warning("Skybox swap to '", entry->displayName,
+        star::core::logging::warning("Skybox swap to '", entry.getDisplayName(),
                                      "' rejected: a previous swap is still pending");
         m_pending.reset();
         return;
     }
 
-    if (!entry->info.has_value())
+    if (!entry.info.has_value())
     {
-        star::core::logging::warning("Skybox info for '", entry->displayName, "' failed: ", entry->error);
+        star::core::logging::warning("Skybox info for '", entry.getDisplayName(), "' failed: ", entry.error);
         m_pending.reset();
         return;
     }
@@ -158,8 +170,8 @@ void SkyboxController::apply(star::core::device::DeviceContext &context, star::s
     try
     {
         auto made = star::skybox::maker::MakeSkybox(context, skyboxContext)
-                        .setTexture(entry->texturePath.string())
-                        .setInfo(*entry->info)
+                        .setTexture(entry.getTexturePath().string())
+                        .setInfo(*entry.info)
                         .useGPUSampling()
                         .make();
 
@@ -180,21 +192,21 @@ void SkyboxController::apply(star::core::device::DeviceContext &context, star::s
         const auto result = setResourceCommand.getReply().get();
         if (!result.has_value())
         {
-            star::core::logging::warning("Skybox swap to '", entry->displayName,
+            star::core::logging::warning("Skybox swap to '", entry.getDisplayName(),
                                          "' was rejected: ", result.error().what(), " (", result.error().detail, ")");
         }
         else
         {
             m_inFlight =
-                InFlightSwap{.material = materials.front(), .requested = requested, .requestedInfo = *entry->info};
+                InFlightSwap{.material = materials.front(), .requested = requested, .requestedInfo = *entry.info};
 
-            star::core::logging::info("Skybox swap to '", entry->displayName,
+            star::core::logging::info("Skybox swap to '", entry.getDisplayName(),
                                       "' accepted; material commits when ready");
         }
     }
     catch (const std::exception &e)
     {
-        star::core::logging::warning("Skybox swap to '", entry->displayName, "' failed: ", e.what());
+        star::core::logging::warning("Skybox swap to '", entry.getDisplayName(), "' failed: ", e.what());
     }
 
     m_pending.reset();

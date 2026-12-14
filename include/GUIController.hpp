@@ -4,8 +4,9 @@
 
 #include <star_skybox/command/SkyboxTypes.hpp>
 
-#include <optional>
+#include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace star
@@ -23,9 +24,9 @@ class GUIController
     /// @brief Borrow the scene/volume/skybox controller plus a one-time snapshot of the skybox
     /// library; the overlay reads the snapshot directly every frame.
     GUIController(star::StarScene *scene, Volume *volume, SkyboxController *controller,
-                  const star::skybox::command::GetAllSkyboxRegistrationsReply &library)
-        : m_scene(scene), m_volume(volume), m_skyboxController(controller), m_registrations(library.registrations),
-          m_scanError(library.scanError)
+                  std::span<const star::skybox::command::SkyboxRegistration> library)
+        : m_scene(scene), m_volume(volume), m_skyboxController(controller),
+          m_registrations(library.begin(), library.end())
     {
     }
     void draw();
@@ -35,7 +36,6 @@ class GUIController
     Volume *m_volume = nullptr;
     SkyboxController *m_skyboxController = nullptr;
     std::vector<star::skybox::command::SkyboxRegistration> m_registrations;
-    std::optional<std::string> m_scanError;
 };
 
 #endif

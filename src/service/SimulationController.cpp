@@ -101,17 +101,21 @@ void SimulationControllerService::onTriggerUpdate(sim_controller::TriggerUpdate 
         // One-time resolution per stage start: the command bus maps the run's skybox display
         // name to its library handle; the app-owned controller only ever sees handles.
         assert(m_cmd != nullptr && "Command bus should have been registered during setInitParameters");
-        star::skybox::command::GetSkyboxRegistration lookup{*result.skybox};
+        star::skybox::command::GetSkyboxRegistration lookup{star::skybox::command::ByDisplayName{*result.skybox}};
         m_cmd->submit(lookup);
-        const auto registration = lookup.getReply().get();
-        if (registration.has_value())
+        const auto &registrations = lookup.getReply();
+        if (!registrations)
         {
-            cmd.skyboxController.request(registration->handle);
+            star::core::logging::warning("Skybox swap for stage '", *result.skybox,
+                                         "' failed: ", registrations.error().what());
+        }
+        else if (registrations.empty())
+        {
+            star::core::logging::warning("Skybox swap for stage '", *result.skybox, "' failed: no matching skybox");
         }
         else
         {
-            star::core::logging::warning("Skybox swap for stage '", *result.skybox,
-                                         "' failed: ", registration.error().what());
+            cmd.skyboxController.request(registrations.front().handle);
         }
     }
 

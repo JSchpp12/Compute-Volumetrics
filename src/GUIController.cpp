@@ -1,4 +1,4 @@
-#include "GUIController.hpp"
+﻿#include "GUIController.hpp"
 
 #ifdef STAR_ENABLE_PRESENTATION
 
@@ -71,7 +71,7 @@ static void DrawFogTypeSelector(Volume &volume)
     }
 }
 
-/// Variant names are string_views, not guaranteed null-terminated on their own — draw them through
+/// Variant names are string_views, not guaranteed null-terminated on their own draw them through
 /// std::string copies, which ImGui requires.
 static void DrawTransmittanceVariantSelector(Volume &volume)
 {
@@ -241,15 +241,9 @@ static void DrawShaderFlagControls(Volume &volume)
 /// Selection only records the request; Application applies it on the next frame after the offscreen pass is
 /// triggered, so this callback must not touch the engine.
 static void DrawSkyboxSelector(SkyboxController &controller,
-                               const std::vector<star::skybox::command::SkyboxRegistration> &entries,
-                               const std::optional<std::string> &scanError)
+                               const std::vector<star::skybox::command::SkyboxRegistration> &entries)
 {
     ImGui::SeparatorText("Skybox");
-
-    if (scanError.has_value())
-    {
-        ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.45f, 1.0f), "Scan failed: %s", scanError->c_str());
-    }
 
     if (entries.empty())
     {
@@ -263,7 +257,7 @@ static void DrawSkyboxSelector(SkyboxController &controller,
     {
         if (active.has_value() && entry.handle == *active)
         {
-            preview = entry.displayName.c_str();
+            preview = entry.getDisplayName().c_str();
             break;
         }
     }
@@ -273,7 +267,7 @@ static void DrawSkyboxSelector(SkyboxController &controller,
         for (const auto &entry : entries)
         {
             const bool selected = active.has_value() && entry.handle == *active;
-            if (ImGui::Selectable(entry.displayName.c_str(), selected))
+            if (ImGui::Selectable(entry.getDisplayName().c_str(), selected))
             {
                 controller.request(entry.handle);
             }
@@ -302,7 +296,7 @@ void GUIController::draw()
 
         if (m_skyboxController != nullptr)
         {
-            DrawSkyboxSelector(*m_skyboxController, m_registrations, m_scanError);
+            DrawSkyboxSelector(*m_skyboxController, m_registrations);
         }
 
         if (m_volume != nullptr)

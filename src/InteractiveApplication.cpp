@@ -5,7 +5,7 @@
 #include "OffscreenRenderPhase.hpp"
 
 #include <star_common/helper/StringHelpers.hpp>
-#include <star_skybox/command/GetAllSkyboxRegistrations.hpp>
+#include <star_skybox/command/GetSkyboxRegistration.hpp>
 #include <star_windowing/InteractivityBus.hpp>
 #include <star_windowing/SwapChainRenderPhaseProvider.hpp>
 #include <star_windowing/command/CreateGui.hpp>
@@ -17,7 +17,9 @@
 #include <starlight/event/TriggerScreenshot.hpp>
 
 #include <iostream>
+#include <span>
 #include <string>
+#include <utility>
 
 static void TriggerSubmissionOfTerrainDraw(star::core::device::manager::ManagerCommandBuffer &mgrCmdBuff,
                                            const star::core::CommandBus &cmdBus, const star::common::FrameTracker &ft,
@@ -200,10 +202,29 @@ void InteractiveApplication::addPresentationFinalizationPhases(star::core::devic
     // The overlay borrows, but never owns, the scene and volume it draws; both
     // outlive the overlay and are kept by the application.
     // The skybox library snapshot is fetched once; the overlay draws from it every frame.
-    star::skybox::command::GetAllSkyboxRegistrations libraryCommand;
-    context.getCmdBus().submit(libraryCommand);
-    m_guiController =
-        GUIController(m_mainScene.get(), m_volume.get(), getSkyboxController(), libraryCommand.getReply().get());
+    {
+        star::skybox::command::GetSkyboxRegistration libraryCommand;
+        context.getCmdBus().submit(libraryCommand);
+        // The reply is a non-copyable view into the command, so the library is copied out here, at the query site, and
+        // the overlay keeps its own values.
+        const auto &library = libraryCommand.getReply();
+        std::vector<star::skybox::command::SkyboxRegistration> registrations;
+        if (library)
+        {
+            registrations.reserve(library.size());
+            library.forEach([&registrations](const star::skybox::command::SkyboxRegistration &entry) {
+                registrations.push_back(entry);
+            });
+        }
+        else
+        {
+            star::core::logging::error("Skybox library scan failed during presentation startup: ",
+                                       library.error().what());
+        }
+
+        m_guiController =
+            GUIController(m_mainScene.get(), m_volume.get(), getSkyboxController(), std::move(registrations));
+    }
 
     star::windowing::CreateGui createGui{*m_mainScene, [this]() { m_guiController.draw(); }};
     createGui.setFinalizationPhase(m_finalizationPhaseHandle);
