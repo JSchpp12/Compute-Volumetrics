@@ -240,16 +240,17 @@ static void DrawShaderFlagControls(Volume &volume)
 
 /// Selection only records the request; Application applies it on the next frame after the offscreen pass is
 /// triggered, so this callback must not touch the engine.
-static void DrawSkyboxSelector(SkyboxController &controller)
+static void DrawSkyboxSelector(SkyboxController &controller,
+                               const std::vector<star::skybox::command::SkyboxRegistration> &entries,
+                               const std::optional<std::string> &scanError)
 {
     ImGui::SeparatorText("Skybox");
 
-    if (controller.scanError().has_value())
+    if (scanError.has_value())
     {
-        ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.45f, 1.0f), "Scan failed: %s", controller.scanError()->c_str());
+        ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.45f, 1.0f), "Scan failed: %s", scanError->c_str());
     }
 
-    const auto &entries = controller.getRegistrations();
     if (entries.empty())
     {
         ImGui::TextUnformatted("No skyboxes found.");
@@ -301,7 +302,7 @@ void GUIController::draw()
 
         if (m_skyboxController != nullptr)
         {
-            DrawSkyboxSelector(*m_skyboxController);
+            DrawSkyboxSelector(*m_skyboxController, m_registrations, m_scanError);
         }
 
         if (m_volume != nullptr)

@@ -143,18 +143,18 @@ std::vector<std::shared_ptr<star::StarObject>> Application::parseSceneObjects(
     // The skybox is created here, not by the scene loader, so the controller is the single owner of skybox creation.
     // It joins the renderable object list like any other object, and the controller keeps the same object for later
     // material swaps.
-    objects.push_back(m_skyboxController.createSkybox(context, *m_skyboxContext, m_skyboxPath));
+    objects.push_back(m_skyboxController.createSkybox(context, *m_skyboxContext));
 
     m_loaderFn = nullptr;
 
     return objects;
 }
 
-Application::Application(LoaderFn objectLoader, std::string terrainPath, std::string skyboxPath, std::string volumeName,
+Application::Application(LoaderFn objectLoader, std::string terrainPath, std::string volumeName,
                          VolumeRenderingOptions volumeOptions)
-    : m_loaderFn(std::move(objectLoader)), m_terrainDir(std::move(terrainPath)), m_skyboxPath(std::move(skyboxPath)),
-      m_volumeName(std::move(volumeName)), m_screenshotRegistrations(), m_debugCubeInfo(), m_mainScene(nullptr),
-      m_volume(), m_mainLight(), m_volumeOptions(volumeOptions)
+    : m_loaderFn(std::move(objectLoader)), m_terrainDir(std::move(terrainPath)), m_volumeName(std::move(volumeName)),
+      m_screenshotRegistrations(), m_debugCubeInfo(), m_mainScene(nullptr), m_volume(), m_mainLight(),
+      m_volumeOptions(volumeOptions)
 {
 }
 
@@ -383,8 +383,7 @@ void Application::frameUpdate(star::core::SystemContext &context)
     bool updatedSim = !CheckIfControllerIsDone(d.getCmdBus());
     if (updatedSim)
     {
-        const auto result =
-            TriggerSimUpdate(d.getCmdBus(), *m_volume, *m_mainScene->getCamera(), m_skyboxController);
+        const auto result = TriggerSimUpdate(d.getCmdBus(), *m_volume, *m_mainScene->getCamera(), m_skyboxController);
         if (m_debugCubeInfo.has_value() && result.cameraViewDirection)
             placeDebugCubes(m_mainScene->getCamera()->getForwardVector(), m_mainScene->getCamera()->getPosition());
 
@@ -485,8 +484,7 @@ void Application::triggerImageRecord(star::core::device::DeviceContext &context,
 }
 
 sim_controller::UpdateStatus Application::TriggerSimUpdate(star::core::CommandBus &cmd, Volume &volume,
-                                                           star::StarCamera &camera,
-                                                           SkyboxController &skyboxController)
+                                                           star::StarCamera &camera, SkyboxController &skyboxController)
 {
     sim_controller::TriggerUpdate trigger(volume, camera, skyboxController);
     cmd.submit(trigger);

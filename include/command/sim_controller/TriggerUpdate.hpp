@@ -23,6 +23,8 @@ inline constexpr const char *GetTypeName()
 /// Contains what parameters controlled by the SimulationController were updated as result of the TriggerUpdate call
 struct UpdateStatus
 {
+    bool stageStarted{false};
+    bool stageDone{false};
     bool cameraViewDirection{false};
     bool cameraLocation{false};
     bool fogParameters{false};

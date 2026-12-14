@@ -54,7 +54,7 @@ class SimulationControllerService
     [[nodiscard]] static SimulationControllerService Make(std::filesystem::path controllerFilePath);
     /// @brief As above, and sets `doneFlag` once the whole simulation sequence completes.
     [[nodiscard]] static SimulationControllerService Make(std::filesystem::path controllerFilePath,
-                                                           std::shared_ptr<bool> doneFlag);
+                                                          std::shared_ptr<bool> doneFlag);
 
     SimulationControllerService(const SimulationControllerService &) = delete;
     SimulationControllerService &operator=(const SimulationControllerService &) = delete;
@@ -81,9 +81,13 @@ class SimulationControllerService
     bool isDone() const;
 
   private:
+    /// @brief Writes the values a sequence update produced into the volume and the camera.
+    static void apply(Volume &volume, star::StarCamera &camera,
+                      const service::simulation_controller::SimulationValues &values);
+
     explicit SimulationControllerService(service::simulation_controller::SimulationFactory factory);
     explicit SimulationControllerService(service::simulation_controller::SimulationFactory factory,
-                                          std::shared_ptr<bool> doneFlag);
+                                         std::shared_ptr<bool> doneFlag);
 
     service::simulation_controller::SimulationFactory m_factory;
     std::optional<service::simulation_controller::SimulationSequence> m_sequence;

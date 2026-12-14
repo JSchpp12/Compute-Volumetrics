@@ -278,6 +278,7 @@ set(${PROJECT_NAME}_HEADERS
 	"include/service/detail/simulation_controller/camera_controller/Circle_json.hpp"
 	"include/service/detail/simulation_controller/CameraController.hpp"
 	"include/service/detail/simulation_controller/SimulationData.hpp"
+	"include/service/detail/simulation_controller/SimulationValues.hpp"
 	"include/service/detail/simulation_controller/Simulation.hpp"
 	"include/service/detail/simulation_controller/SimulationRuns.hpp"
 	"include/service/detail/simulation_controller/SimulationRunsReader.hpp"

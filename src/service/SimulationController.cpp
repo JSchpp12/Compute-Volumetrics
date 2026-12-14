@@ -1,12 +1,15 @@
 #include "service/SimulationController.hpp"
 
+#include "SkyboxController.hpp"
 #include "Volume.hpp"
 #include "service/detail/simulation_controller/CameraController.hpp"
 #include "service/detail/simulation_controller/camera_controller/Circle.hpp"
 #include "util/FieldOfView.hpp"
 
+#include <star_skybox/command/GetSkyboxRegistration.hpp>
 #include <starlight/core/logging/LoggingFactory.hpp>
 #include <starlight/service/InitParameters.hpp>
+#include <starlight/virtual/StarCamera.hpp>
 
 #include <cassert>
 #include <utility>
@@ -89,14 +92,93 @@ service::simulation_controller::SimulationSequence &SimulationControllerService:
 void SimulationControllerService::onTriggerUpdate(sim_controller::TriggerUpdate &cmd)
 {
     auto &simulations = sequence();
-    auto status = simulations.update(cmd.volume, cmd.camera);
+    auto result = simulations.update();
 
-    if (m_doneFlag && simulations.isComplete())
+    apply(cmd.volume, cmd.camera, result.values);
+
+    if (result.stageStarted && result.skybox)
+    {
+        // One-time resolution per stage start: the command bus maps the run's skybox display
+        // name to its library handle; the app-owned controller only ever sees handles.
+        assert(m_cmd != nullptr && "Command bus should have been registered during setInitParameters");
+        star::skybox::command::GetSkyboxRegistration lookup{*result.skybox};
+        m_cmd->submit(lookup);
+        const auto registration = lookup.getReply().get();
+        if (registration.has_value())
+        {
+            cmd.skyboxController.request(registration->handle);
+        }
+        else
+        {
+            star::core::logging::warning("Skybox swap for stage '", *result.skybox,
+                                         "' failed: ", registration.error().what());
+        }
+    }
+
+    if (result.stageDone)
+        simulations.prepareNext();
+
+    if (m_doneFlag && result.sequenceDone)
     {
         *m_doneFlag = true;
     }
 
+    sim_controller::UpdateStatus status;
+    status.stageStarted = result.stageStarted;
+    status.stageDone = result.stageDone;
+    status.cameraLocation =
+        result.values.camera.position.has_value() || result.values.camera.heightAboveGround.has_value();
+    status.cameraViewDirection =
+        result.values.camera.viewDirection.has_value() || result.values.camera.rotateRelativeYDegrees.has_value();
+    status.fogParameters = result.values.hasFogParameters();
     cmd.getReply().set(status);
+}
+
+void SimulationControllerService::apply(Volume &volume, star::StarCamera &camera,
+                                        const service::simulation_controller::SimulationValues &values)
+{
+    if (values.camera.position)
+        camera.setPosition(*values.camera.position);
+    if (values.camera.heightAboveGround)
+    {
+        const auto current = camera.getPosition();
+        camera.setPosition({current.x, current.y + *values.camera.heightAboveGround, current.z});
+    }
+    if (values.camera.viewDirection)
+        camera.setForwardVector(*values.camera.viewDirection);
+    if (values.camera.rotateRelativeYDegrees)
+        camera.rotateRelative(star::Type::Axis::y, *values.camera.rotateRelativeYDegrees);
+
+    if (values.fogType)
+        volume.getRenderer().setFogType(*values.fogType);
+
+    auto &fogInfo = volume.getRenderer().getFogInfo();
+    if (values.linear)
+    {
+        const service::simulation_controller::LinearFogValues &linear = values.linear.value();
+        fogInfo.linearInfo.nearDist = linear.nearDist;
+        fogInfo.linearInfo.farDist = linear.farDist;
+    }
+    if (values.exponential)
+    {
+        const service::simulation_controller::ExpFogValues &exponential = values.exponential.value();
+        fogInfo.expFogInfo.density = exponential.density;
+    }
+    if (values.marched)
+    {
+        const service::simulation_controller::MarchedFogValues &marched = values.marched.value();
+        auto &marchedInfo = fogInfo.marchedInfo;
+        marchedInfo.defaultDensity = marched.defaultDensity;
+        marchedInfo.stepSizeDist = marched.stepSizeDist;
+        marchedInfo.stepSizeDist_light = marched.stepSizeDistLight;
+        marchedInfo.setLightPropertyDirG(marched.lightPropertyDirG);
+        marchedInfo.setSigmaAbsorption(marched.sigmaAbsorption);
+        marchedInfo.setSigmaScattering(marched.sigmaScattering);
+        marchedInfo.setDensityMultiplier(marched.densityMultiplier);
+        marchedInfo.setColorTransparencyCutoff(marched.colorTransparencyCutoff);
+        marchedInfo.setDistanceTransparencyCutoff(marched.distanceTransparencyCutoff);
+        marchedInfo.setLightExtinctionScale(marched.lightExtinctionScale);
+    }
 }
 
 void SimulationControllerService::setInitParameters(star::service::InitParameters &params)

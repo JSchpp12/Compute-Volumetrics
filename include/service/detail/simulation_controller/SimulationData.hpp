@@ -7,7 +7,7 @@
 #include <glm/glm.hpp>
 
 #include <optional>
-#include <vector>
+#include <string>
 
 namespace service::simulation_controller
 {
@@ -18,6 +18,6 @@ struct SimulationData
     FogEnabler fogStatus;
     int initialCameraHeightAboveGround;
     std::optional<glm::vec3> startCameraPosition;
-    std::vector<std::string> selectedSkyboxes;
+    std::string selectedSkybox;
 };
 } // namespace service::simulation_controller

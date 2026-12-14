@@ -10,10 +10,10 @@ Circle::Circle(glm::vec3 startCameraDirection, int numCameraPositions, float rot
 {
 }
 
-void Circle::tick(star::StarCamera &camera)
+CameraValues Circle::tick()
 {
-    camera.rotateRelative(star::Type::Axis::y, m_rotationDegreesPerTick);
     m_counter++;
+    return CameraValues{.rotateRelativeYDegrees = m_rotationDegreesPerTick};
 }
 
 bool Circle::isDone() const
@@ -41,9 +41,9 @@ void Circle::setRotationDegreesPerTick(float degrees)
     m_rotationDegreesPerTick = degrees;
 }
 
-void Circle::reset(star::StarCamera &camera)
+CameraValues Circle::reset()
 {
-    camera.setForwardVector(m_startCameraDirection);
     m_counter = 1;
+    return CameraValues{.viewDirection = m_startCameraDirection};
 }
 } // namespace service::simulation_controller::camera_controller

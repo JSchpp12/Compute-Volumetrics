@@ -1,8 +1,7 @@
 #pragma once
 
+#include "service/detail/simulation_controller/SimulationValues.hpp"
 #include "service/detail/simulation_controller/camera_controller/Circle.hpp"
-
-#include <starlight/virtual/StarCamera.hpp>
 
 #include <optional>
 #include <variant>
@@ -16,8 +15,10 @@ class CameraController
     explicit CameraController(camera_controller::Circle controller);
     bool operator!() const;
 
-    void tick(star::StarCamera &camera);
-    void reset(star::StarCamera &camera);
+    /// @brief Advances the sweep. @returns the camera changes the caller applies.
+    CameraValues tick();
+    /// @brief Restarts the sweep. @returns the camera changes the caller applies.
+    CameraValues reset();
     std::optional<bool> isDone() const;
     const camera_controller::Circle *getCircleController() const;
 

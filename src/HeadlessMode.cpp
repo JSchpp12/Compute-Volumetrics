@@ -26,24 +26,23 @@ int HeadlessMode::run(std::unique_ptr<config::AppConfigInfo> cfg)
     using exit = EngineExitOnFlag;
     std::shared_ptr<bool> controllerSequenceDone = std::make_shared<bool>(false);
 
-    Application application =
-        cfg->enableDistanceMarkers
-            ? Application(&loader::DebugSceneLoader, cfg->terrainDir, cfg->skyboxPath, cfg->volumeName,
-                          {cfg->enableCutoffHighlighting, cfg->enableTransmittanceMapDebug,
-                           cfg->aggressiveTerrainTextureLoading, cfg->forceFlatTerrains,
-                           cfg->enableTerrainFilteringToSimulationBounds})
-            : Application(&loader::ReleaseSceneLoader, cfg->terrainDir, cfg->skyboxPath, cfg->volumeName,
-                          {cfg->enableCutoffHighlighting, cfg->enableTransmittanceMapDebug,
-                           cfg->aggressiveTerrainTextureLoading, cfg->forceFlatTerrains,
-                           cfg->enableTerrainFilteringToSimulationBounds});
+    Application application = cfg->enableDistanceMarkers
+                                  ? Application(&loader::DebugSceneLoader, cfg->terrainDir, cfg->volumeName,
+                                                {cfg->enableCutoffHighlighting, cfg->enableTransmittanceMapDebug,
+                                                 cfg->aggressiveTerrainTextureLoading, cfg->forceFlatTerrains,
+                                                 cfg->enableTerrainFilteringToSimulationBounds})
+                                  : Application(&loader::ReleaseSceneLoader, cfg->terrainDir, cfg->volumeName,
+                                                {cfg->enableCutoffHighlighting, cfg->enableTransmittanceMapDebug,
+                                                 cfg->aggressiveTerrainTextureLoading, cfg->forceFlatTerrains,
+                                                 cfg->enableTerrainFilteringToSimulationBounds});
 
     auto engineServices = star::service::EngineServicesFactory::createDefault(true);
     engineServices.add(star::service::Service{service::ImageMetricManager{}});
     engineServices.add(
         star::service::Service{star::service::MaterialService{&star::service::MaterialService::TerminateSwap}});
-    engineServices.add(star::service::Service{
-        SimulationControllerService::Make(cfg->simControllerPath, controllerSequenceDone)});
-    engineServices.add(star::service::Service{star::skybox::service::SkyboxFileService{cfg->skyboxPath}});
+    engineServices.add(
+        star::service::Service{SimulationControllerService::Make(cfg->simControllerPath, controllerSequenceDone)});
+    engineServices.add(star::service::Service{star::skybox::service::SkyboxFileService{}});
     engineServices.add(star::service::Service{star::terrain::service::TerrainFileService{cfg->terrainDir}});
 
     auto init = star::policy::DefaultEngineInitPolicy{engineServices, {}, cfg->overrideRenderingDevice};

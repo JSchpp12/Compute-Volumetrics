@@ -5,6 +5,7 @@
 #include "OffscreenRenderPhase.hpp"
 
 #include <star_common/helper/StringHelpers.hpp>
+#include <star_skybox/command/GetAllSkyboxRegistrations.hpp>
 #include <star_windowing/InteractivityBus.hpp>
 #include <star_windowing/SwapChainRenderPhaseProvider.hpp>
 #include <star_windowing/command/CreateGui.hpp>
@@ -198,7 +199,11 @@ void InteractiveApplication::addPresentationFinalizationPhases(star::core::devic
 {
     // The overlay borrows, but never owns, the scene and volume it draws; both
     // outlive the overlay and are kept by the application.
-    m_guiController = GUIController(m_mainScene.get(), m_volume.get(), getSkyboxController());
+    // The skybox library snapshot is fetched once; the overlay draws from it every frame.
+    star::skybox::command::GetAllSkyboxRegistrations libraryCommand;
+    context.getCmdBus().submit(libraryCommand);
+    m_guiController =
+        GUIController(m_mainScene.get(), m_volume.get(), getSkyboxController(), libraryCommand.getReply().get());
 
     star::windowing::CreateGui createGui{*m_mainScene, [this]() { m_guiController.draw(); }};
     createGui.setFinalizationPhase(m_finalizationPhaseHandle);

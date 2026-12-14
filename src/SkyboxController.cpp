@@ -3,7 +3,7 @@
 #include "loader/SceneLoaders.hpp"
 
 #include <star_skybox/command/GetAllSkyboxRegistrations.hpp>
-#include <star_skybox/command/GetSkyboxInfo.hpp>
+#include <star_skybox/command/GetSkyboxRegistrationByHandle.hpp>
 #include <star_skybox/context/SkyboxContext.hpp>
 #include <star_skybox/maker/MakeSkybox.hpp>
 
@@ -14,94 +14,36 @@
 #include <starlight/core/transfer/RegisterTransferWait.hpp>
 #include <starlight/object/StarObject.hpp>
 
-#include <algorithm>
-#include <exception>
-#include <expected>
 #include <utility>
 
-using EntryView = SkyboxController::EntryView;
-
-/// @brief Finds the registration for the skybox the scene was configured with.
-static const EntryView *FindRegistrationForPath(const std::vector<EntryView> &entries,
-                                                const std::filesystem::path &texturePath)
-{
-    for (const auto &entry : entries)
-    {
-        if (entry.texturePath == texturePath)
-            return &entry;
-    }
-
-    const std::string filename = texturePath.filename().string();
-    for (const auto &entry : entries)
-    {
-        if (entry.texturePath.filename().string() == filename)
-            return &entry;
-    }
-
-    return nullptr;
-}
-
-/// @brief Resolves one entry's description through the file service.
-static std::expected<star::skybox::SkyboxInfo, std::string> ResolveEntryInfo(star::core::device::DeviceContext &context,
-                                                                             star::Handle handle)
-{
-    star::skybox::command::GetSkyboxInfo command{handle};
-    context.getCmdBus().submit(command);
-    auto info = command.getReply().get();
-    if (!info)
-        return std::unexpected(info.error().what());
-
-    return std::move(*info);
-}
-
-void SkyboxController::cacheRegistrations(star::core::device::DeviceContext &context)
-{
-    star::skybox::command::GetAllSkyboxRegistrations command;
-    context.getCmdBus().submit(command);
-    const auto reply = command.getReply().get();
-
-    m_entries.clear();
-    m_entries.reserve(reply.registrations.size());
-    for (const auto &registration : reply.registrations)
-    {
-        m_entries.push_back({.handle = registration.handle,
-                             .displayName = registration.displayName,
-                             .texturePath = registration.texturePath});
-    }
-
-    m_scanError = reply.scanError;
-    if (m_scanError.has_value())
-        star::core::logging::warning("Skybox library scan failed: ", *m_scanError);
-}
-
 std::shared_ptr<star::StarObject> SkyboxController::createSkybox(star::core::device::DeviceContext &context,
-                                                                 star::skybox::SkyboxContext &skyboxContext,
-                                                                 const std::filesystem::path &configuredTexturePath)
+                                                                 star::skybox::SkyboxContext &skyboxContext)
 {
     m_skybox.reset();
     m_committed.reset();
     m_pending.reset();
     m_inFlight.reset();
 
-    cacheRegistrations(context);
+    star::skybox::command::GetAllSkyboxRegistrations command;
+    context.getCmdBus().submit(command);
+    const auto reply = command.getReply().get();
 
-    if (m_entries.empty())
+    if (reply.registrations.empty())
         STAR_THROW("Skybox library is empty; cannot create the initial skybox");
 
-    const EntryView *initial = FindRegistrationForPath(m_entries, configuredTexturePath);
-    if (initial == nullptr)
-        STAR_THROW("Configured skybox '" + configuredTexturePath.string() + "' is not in the skybox library");
+    // The registration list is sorted (display name, then filename), so the first entry is a stable default. Selections
+    // made after startup go through request()/apply().
+    const auto &initial = reply.registrations.front();
 
-    auto info = ResolveEntryInfo(context, initial->handle);
-    if (!info)
-        STAR_THROW("Failed to resolve skybox '" + initial->displayName + "': " + info.error());
+    if (!initial.info.has_value())
+        STAR_THROW("Failed to resolve skybox '" + initial.displayName + "': " + initial.error);
 
     // The single skybox creator: the object and its initial resource are built together. Later selections swap the
     // same object's material resource through apply().
-    m_skybox = loader::LoadSkybox(context, skyboxContext, initial->texturePath, *info);
-    m_committed = initial->handle;
+    m_skybox = loader::LoadSkybox(context, skyboxContext, initial.texturePath, *initial.info);
+    m_committed = initial.handle;
 
-    m_cachedActiveInfo = *info;
+    m_cachedActiveInfo = *initial.info;
     return m_skybox;
 }
 
@@ -177,11 +119,13 @@ void SkyboxController::apply(star::core::device::DeviceContext &context, star::s
         return;
     }
 
-    const auto entry = std::find_if(m_entries.begin(), m_entries.end(),
-                                    [&requested](const EntryView &view) { return view.handle == requested; });
-    if (entry == m_entries.end())
+    // Resolve the requested entry through the file service; this runs once per actual swap.
+    star::skybox::command::GetSkyboxRegistrationByHandle lookup{requested};
+    context.getCmdBus().submit(lookup);
+    const auto entry = lookup.getReply().get();
+    if (!entry.has_value())
     {
-        star::core::logging::warning("Skybox swap requested for an unknown handle; ignoring");
+        star::core::logging::warning("Skybox swap requested for an unknown handle; ignoring: ", entry.error().what());
         m_pending.reset();
         return;
     }
@@ -204,10 +148,9 @@ void SkyboxController::apply(star::core::device::DeviceContext &context, star::s
         return;
     }
 
-    auto info = ResolveEntryInfo(context, requested);
-    if (!info)
+    if (!entry->info.has_value())
     {
-        star::core::logging::warning("Skybox info for '", entry->displayName, "' failed: ", info.error());
+        star::core::logging::warning("Skybox info for '", entry->displayName, "' failed: ", entry->error);
         m_pending.reset();
         return;
     }
@@ -216,7 +159,7 @@ void SkyboxController::apply(star::core::device::DeviceContext &context, star::s
     {
         auto made = star::skybox::maker::MakeSkybox(context, skyboxContext)
                         .setTexture(entry->texturePath.string())
-                        .setInfo(*info)
+                        .setInfo(*entry->info)
                         .useGPUSampling()
                         .make();
 
@@ -242,9 +185,8 @@ void SkyboxController::apply(star::core::device::DeviceContext &context, star::s
         }
         else
         {
-            m_inFlight = InFlightSwap{.material = materials.front(),
-                                      .requested = requested,
-                                      .requestedInfo = std::move(*info)};
+            m_inFlight =
+                InFlightSwap{.material = materials.front(), .requested = requested, .requestedInfo = *entry->info};
 
             star::core::logging::info("Skybox swap to '", entry->displayName,
                                       "' accepted; material commits when ready");
