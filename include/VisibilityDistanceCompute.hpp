@@ -11,8 +11,8 @@
 #include <vulkan/vulkan_core.h>
 
 #include <array>
+#include <glm/glm.hpp>
 #include <memory>
-
 
 class VisibilityDistanceCompute
 {

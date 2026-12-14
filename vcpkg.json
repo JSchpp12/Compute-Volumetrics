@@ -37,8 +37,7 @@
     {
       "name": "tiff",
       "features": [ "zstd" ]
-    },
-    "gtest"
+    }
   ],
   "features": {
     "windowed": {
@@ -53,6 +52,12 @@
             "vulkan-binding"
           ]
         }
+      ]
+    },
+    "tests": {
+      "description": "Enables dependencies for building unit tests (gtest)",
+      "dependencies": [
+        "gtest"
       ]
     }
   }

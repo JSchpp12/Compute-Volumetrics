@@ -5,6 +5,7 @@
 #include "service/detail/simulation_controller/camera_controller/Circle.hpp"
 #include "util/FieldOfView.hpp"
 
+#include <starlight/core/logging/LoggingFactory.hpp>
 #include <starlight/service/InitParameters.hpp>
 #include <starlight/virtual/StarCamera.hpp>
 

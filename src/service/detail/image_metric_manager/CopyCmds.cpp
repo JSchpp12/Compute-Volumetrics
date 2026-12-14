@@ -4,6 +4,7 @@
 #include <starlight/command/command_order/GetPassInfo.hpp>
 #include <starlight/command/command_order/TriggerPass.hpp>
 #include <starlight/core/Exceptions.hpp>
+#include <starlight/core/device/managers/ManagerCommandBuffer.hpp>
 #include <starlight/core/helper/queue/QueueHelpers.hpp>
 
 namespace service::image_metric_manager
