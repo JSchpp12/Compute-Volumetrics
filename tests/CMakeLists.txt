@@ -10,7 +10,10 @@ add_executable(unit_tests
     test_SboCallable.cpp
     test_TransmittanceCellPlanner.cpp
     test_MaterialProvider.cpp
+    test_SimulationRunsReader.cpp
     test_SkyboxLibraryReader.cpp
+    test_TerrainLibraryReader.cpp
+    test_LibraryCartReader.cpp
     test_SkyboxTransferRequest.cpp
     test_FogDispatcherWaits.cpp
     test_ReadinessCondition.cpp

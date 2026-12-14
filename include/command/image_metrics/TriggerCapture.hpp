@@ -1,12 +1,19 @@
 #pragma once
 
-#include "Volume.hpp"
-
 #include <star_common/IServiceCommand.hpp>
 
 #include <star_skybox/struct/SkyboxInfo.hpp>
 
+#include <string>
 #include <string_view>
+
+class Volume;
+
+namespace star
+{
+class Light;
+class StarCamera;
+} // namespace star
 
 namespace image_metrics
 {

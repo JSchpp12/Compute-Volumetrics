@@ -1,6 +1,6 @@
 #pragma once
 
-#include <starlight/virtual/StarCamera.hpp>
+#include "service/detail/simulation_controller/SimulationValues.hpp"
 
 #include <glm/glm.hpp>
 
@@ -13,10 +13,12 @@ class Circle
     Circle() = default;
     Circle(glm::vec3 startCameraDirection, int numCameraPositions, float rotationDegreesPerTick = 1.0f);
 
-    void tick(star::StarCamera &camera);
+    /// @brief Advances the sweep. @returns the relative y-axis rotation to apply.
+    CameraValues tick();
     void setRotationDegreesPerTick(float degrees);
     bool isDone() const;
-    void reset(star::StarCamera &camera);
+    /// @brief Restarts the sweep. @returns the view direction to set.
+    CameraValues reset();
     void setNumCameraPositions(int numPositions);
     void setStartCameraDirection(glm::vec3 startCamDirection)
     {

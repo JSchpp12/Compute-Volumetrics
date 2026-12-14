@@ -33,8 +33,8 @@ int InteractiveMode::run(std::unique_ptr<config::AppConfigInfo> cfg)
     engineServices.add(star::service::Service{service::ImageMetricManager{}});
     engineServices.add(
         star::service::Service{star::service::MaterialService{&star::service::MaterialService::RollbackSwap}});
-    engineServices.add(star::service::Service{SimulationControllerService(std::move(cfg->simControllerPath))});
-    engineServices.add(star::service::Service{star::skybox::service::SkyboxFileService{cfg->skyboxPath}});
+    engineServices.add(star::service::Service{SimulationControllerService::Make(std::move(cfg->simControllerPath))});
+    engineServices.add(star::service::Service{star::skybox::service::SkyboxFileService{}});
     engineServices.add(star::service::Service{star::terrain::service::TerrainFileService{cfg->terrainDir}});
 
     star::windowing::EngineInitPolicy windowInit{winContext, engineServices, cfg->overrideRenderingDevice};
@@ -43,14 +43,12 @@ int InteractiveMode::run(std::unique_ptr<config::AppConfigInfo> cfg)
 
     InteractiveApplication application =
         cfg->enableDistanceMarkers
-            ? InteractiveApplication(&loader::DebugSceneLoader, cfg->terrainDir, cfg->skyboxPath, cfg->volumeName,
-                                     &winContext,
+            ? InteractiveApplication(&loader::DebugSceneLoader, cfg->terrainDir, cfg->volumeName, &winContext,
                                      {cfg->enableCutoffHighlighting, cfg->enableTransmittanceMapDebug,
                                       cfg->aggressiveTerrainTextureLoading, cfg->forceFlatTerrains,
                                       cfg->enableTerrainFilteringToSimulationBounds},
                                      cfg->interactiveConfig)
-            : InteractiveApplication(&loader::ReleaseSceneLoader, cfg->terrainDir, cfg->skyboxPath, cfg->volumeName,
-                                     &winContext,
+            : InteractiveApplication(&loader::ReleaseSceneLoader, cfg->terrainDir, cfg->volumeName, &winContext,
                                      {cfg->enableCutoffHighlighting, cfg->enableTransmittanceMapDebug,
                                       cfg->aggressiveTerrainTextureLoading, cfg->forceFlatTerrains,
                                       cfg->enableTerrainFilteringToSimulationBounds},

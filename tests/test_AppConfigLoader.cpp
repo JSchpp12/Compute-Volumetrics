@@ -1,8 +1,8 @@
 #include <gtest/gtest.h>
 
-#include "config/AppConfigLoader.hpp"
 #include "config/AppConfigInfo.hpp"
 #include "config/AppConfigInfo_json.hpp"
+#include "config/AppConfigLoader.hpp"
 
 #include <starlight/core/Exceptions.hpp>
 
@@ -19,7 +19,10 @@ struct ArgvBuilder
     std::vector<std::string> storage;
     std::vector<char *> ptrs;
 
-    ArgvBuilder(std::initializer_list<std::string> init) : storage(init) { rebuild(); }
+    ArgvBuilder(std::initializer_list<std::string> init) : storage(init)
+    {
+        rebuild();
+    }
 
     void rebuild()
     {
@@ -29,8 +32,14 @@ struct ArgvBuilder
         ptrs.push_back(nullptr);
     }
 
-    int argc() const { return static_cast<int>(storage.size()); }
-    char **argv() { return ptrs.data(); }
+    int argc() const
+    {
+        return static_cast<int>(storage.size());
+    }
+    char **argv()
+    {
+        return ptrs.data();
+    }
 };
 
 class AppConfigLoader_CreateIfMissing : public ::testing::Test
@@ -43,7 +52,10 @@ class AppConfigLoader_CreateIfMissing : public ::testing::Test
         std::filesystem::create_directories(m_tempDir);
     }
 
-    void TearDown() override { std::filesystem::remove_all(m_tempDir); }
+    void TearDown() override
+    {
+        std::filesystem::remove_all(m_tempDir);
+    }
 
     std::filesystem::path m_tempDir;
 };
@@ -131,8 +143,7 @@ TEST_F(AppConfigLoader_CreateIfMissing, LoadsDefaultAppConfigJsonWhenFlagAbsent)
     EXPECT_EQ(status, config::LoadStatus::Loaded);
     ASSERT_NE(cfg, nullptr);
     EXPECT_EQ(cfg->volumeName, "from_default_file");
-    EXPECT_FALSE(cfg->engineConfigPath.empty())
-        << "engineConfigPath should have been resolved from the default config";
+    EXPECT_FALSE(cfg->engineConfigPath.empty()) << "engineConfigPath should have been resolved from the default config";
 
     // A scenario with no resolvable default: an empty directory holds no
     // appConfig.json, so the built-in defaults hold and CLI overrides still
@@ -158,7 +169,10 @@ class AppConfigLoader_PatchMissing : public ::testing::Test
         std::filesystem::create_directories(m_tempDir);
     }
 
-    void TearDown() override { std::filesystem::remove_all(m_tempDir); }
+    void TearDown() override
+    {
+        std::filesystem::remove_all(m_tempDir);
+    }
 
     nlohmann::json buildCompleteConfigJson() const
     {
@@ -170,9 +184,8 @@ class AppConfigLoader_PatchMissing : public ::testing::Test
         j["enableCutoffHighlighting"] = true;
         j["enableTransmittanceMapDebug"] = true;
         j["enableTerrainFilteringToSimulationBounds"] = true;
-        j["interactiveConfig"] = nlohmann::json{{"cameraMovementSpeed", 999.0f},
-                                                {"cameraSensitivity", 2.5f},
-                                                {"objectMovementSpeed", 42.0f}};
+        j["interactiveConfig"] = nlohmann::json{
+            {"cameraMovementSpeed", 999.0f}, {"cameraSensitivity", 2.5f}, {"objectMovementSpeed", 42.0f}};
         return j;
     }
 
@@ -419,7 +432,6 @@ class AppConfigLoader_CliOverrides : public ::testing::Test
         m_cfgPath = m_tempDir / "config.json";
         m_seed.volumeName = "test_volume";
         m_seed.terrainDir = (m_tempDir / "terrain").string();
-        m_seed.skyboxPath = (m_tempDir / "skybox.exr").string();
         m_seed.engineConfigPath = (m_tempDir / "engine.json").string();
 
         std::filesystem::create_directories(m_tempDir / "terrain");
@@ -427,7 +439,10 @@ class AppConfigLoader_CliOverrides : public ::testing::Test
         engineOut << nlohmann::json{{"app_name", "unit_test"}}.dump(4);
     }
 
-    void TearDown() override { std::filesystem::remove_all(m_tempDir); }
+    void TearDown() override
+    {
+        std::filesystem::remove_all(m_tempDir);
+    }
 
     void WriteConfig(bool enableTerrainFilteringToSimulationBounds)
     {
@@ -448,8 +463,8 @@ TEST_F(AppConfigLoader_CliOverrides, EnablesTerrainFilteringWhenFileDisablesIt)
 {
     WriteConfig(false);
 
-    ArgvBuilder args = {"prog", "--appConfig", m_cfgPath.string(),
-                        "--enableTerrainFilteringToSimulationBounds", "true"};
+    ArgvBuilder args = {"prog", "--appConfig", m_cfgPath.string(), "--enableTerrainFilteringToSimulationBounds",
+                        "true"};
 
     auto [cfg, status] = config::AppConfigLoader::LoadFromArgs(args.argc(), args.argv());
 
@@ -462,8 +477,8 @@ TEST_F(AppConfigLoader_CliOverrides, DisablesTerrainFilteringWhenFileEnablesIt)
 {
     WriteConfig(true);
 
-    ArgvBuilder args = {"prog", "--appConfig", m_cfgPath.string(),
-                        "--enableTerrainFilteringToSimulationBounds", "false"};
+    ArgvBuilder args = {"prog", "--appConfig", m_cfgPath.string(), "--enableTerrainFilteringToSimulationBounds",
+                        "false"};
 
     auto [cfg, status] = config::AppConfigLoader::LoadFromArgs(args.argc(), args.argv());
 
@@ -476,8 +491,7 @@ TEST_F(AppConfigLoader_CliOverrides, RejectsNonBooleanTerrainFilteringValue)
 {
     WriteConfig(true);
 
-    ArgvBuilder args = {"prog", "--appConfig", m_cfgPath.string(),
-                        "--enableTerrainFilteringToSimulationBounds", "yes"};
+    ArgvBuilder args = {"prog", "--appConfig", m_cfgPath.string(), "--enableTerrainFilteringToSimulationBounds", "yes"};
 
     EXPECT_THROW(config::AppConfigLoader::LoadFromArgs(args.argc(), args.argv()), star::core::RuntimeError);
 }
@@ -488,8 +502,8 @@ TEST_F(AppConfigLoader_CliOverrides, AppliesExplicitBooleanValuesToExistingFlags
     m_seed.forceFlatTerrains = false;
     WriteConfig(true);
 
-    ArgvBuilder args = {"prog", "--appConfig", m_cfgPath.string(), "--enableDistanceMarkers", "false",
-                        "--forceFlatTerrains", "true"};
+    ArgvBuilder args = {
+        "prog", "--appConfig", m_cfgPath.string(), "--enableDistanceMarkers", "false", "--forceFlatTerrains", "true"};
 
     auto [cfg, status] = config::AppConfigLoader::LoadFromArgs(args.argc(), args.argv());
 

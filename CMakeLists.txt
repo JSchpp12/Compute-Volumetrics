@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.26)
 project(compute_volumetrics
 	DESCRIPTION "Rendering application to compute fog"
 	LANGUAGES C CXX
-	VERSION 1.6.13
+	VERSION 1.6.14
 )
 
 option(BUILD_UNIT_TESTS "Build unit tests" OFF)
@@ -90,11 +90,13 @@ set(${PROJECT_NAME}_SOURCES
 	"src/service/detail/simulation_controller/SimulationData.cpp"
 	"src/service/detail/simulation_controller/SimulationSteps.cpp"
 	"src/service/detail/simulation_controller/SimulationBounds.cpp"
-	"src/service/detail/simulation_controller/Reader.cpp"
 	"src/service/detail/simulation_controller/Writer.cpp"
 	"src/service/detail/simulation_controller/FogEnabler.cpp"
 	"src/service/detail/simulation_controller/FogEnabler_json.cpp"
-	"src/service/detail/simulation_controller/SimulationDataSource.cpp"
+	"src/service/detail/simulation_controller/Simulation.cpp"
+	"src/service/detail/simulation_controller/SimulationRunsReader.cpp"
+	"src/service/detail/simulation_controller/SimulationSequence.cpp"
+	"src/service/detail/simulation_controller/SimulationFactory.cpp"
 	"src/service/SimulationController.cpp"
 	"src/filter/SimulationViewCoverageFilter.cpp"
 	"src/service/detail/simulation_controller/camera_controller/Circle.cpp"
@@ -152,12 +154,6 @@ set(${PROJECT_NAME}_SOURCES
 	"src/VDBFileInfo.cpp"
 	"src/PrepareDistanceBufferInfo.cpp"
 	"src/service/ImageMetricManager.cpp"
-	"src/command/image_metrics/TriggerCapture.cpp"
-	"src/command/image_metrics/GetTransferCopyPass.cpp"
-	"src/command/sim_controller/TriggerUpdate.cpp"
-	"src/command/sim_controller/CheckIfDone.cpp"
-	"src/command/sim_controller/GetSimulationFocusAreaCoverage.cpp"
-	"src/command/sim_controller/GetSimulationCameraInfo.cpp"
 	"src/policy/EngineExitOnFlag.cpp"
 	"src/service/detail/image_metric_manager/CopyDeviceToHostMemory.cpp"
 	"src/service/detail/image_metric_manager/CopyCmds.cpp"
@@ -282,11 +278,14 @@ set(${PROJECT_NAME}_HEADERS
 	"include/service/detail/simulation_controller/camera_controller/Circle_json.hpp"
 	"include/service/detail/simulation_controller/CameraController.hpp"
 	"include/service/detail/simulation_controller/SimulationData.hpp"
-	"include/service/detail/simulation_controller/PendingSimulationData.hpp"
-	"include/service/detail/simulation_controller/SimulationDataSource.hpp"
+	"include/service/detail/simulation_controller/SimulationValues.hpp"
+	"include/service/detail/simulation_controller/Simulation.hpp"
+	"include/service/detail/simulation_controller/SimulationRuns.hpp"
+	"include/service/detail/simulation_controller/SimulationRunsReader.hpp"
+	"include/service/detail/simulation_controller/SimulationSequence.hpp"
+	"include/service/detail/simulation_controller/SimulationFactory.hpp"
 	"include/service/detail/simulation_controller/SimulationSteps.hpp"
 	"include/service/detail/simulation_controller/SimulationBounds.hpp"
-	"include/service/detail/simulation_controller/Reader.hpp"
 	"include/service/detail/simulation_controller/Writer.hpp"
 	"include/service/detail/simulation_controller/FogEnabler.hpp"
 	"include/service/detail/simulation_controller/FogEnabler_json.hpp"

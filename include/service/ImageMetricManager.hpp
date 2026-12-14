@@ -23,6 +23,11 @@
 #include <memory>
 #include <optional>
 
+namespace star
+{
+class Light;
+} // namespace star
+
 namespace service
 {
 template <typename T>

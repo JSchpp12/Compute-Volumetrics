@@ -1,4 +1,4 @@
-#include "service/detail/simulation_controller/Reader.hpp"
+#include "service/detail/simulation_controller/SimulationRunsReader.hpp"
 
 #include "FogInfo_json.hpp"
 #include "service/detail/simulation_controller/FogEnabler.hpp"
@@ -14,19 +14,18 @@
 
 #include <nlohmann/json.hpp>
 
+#include <cassert>
+#include <exception>
 #include <fstream>
+#include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 using nlohmann::json;
 
 namespace service::simulation_controller
 {
-
-static void require(const json &j, std::string_view key, const std::filesystem::path &path)
-{
-    if (!j.contains(key))
-        STAR_THROW(std::string{"Missing required field '"} + std::string{key} + "' in " + path.string());
-}
 
 static LinearFogInfo CalcSteps(const LinearFogInfo &start, const LinearFogInfo &stop)
 {
@@ -53,7 +52,7 @@ static MarchedFogInfo CalcSteps(const MarchedFogInfo &start, const MarchedFogInf
             util::CalcDiff(start.getShadowBias(), stop.getShadowBias())};
 }
 
-SimulationSteps CalculateSimSteps(const SimulationBounds &bounds)
+static SimulationSteps CalculateSimSteps(const SimulationBounds &bounds)
 {
     SimulationSteps steps;
 
@@ -66,9 +65,15 @@ SimulationSteps CalculateSimSteps(const SimulationBounds &bounds)
     return steps;
 }
 
-static SimulationData LoadBoundsInfoFromFile(const std::filesystem::path &path)
+static std::vector<SimulationData> LoadBoundsInfoFromFile(const std::filesystem::path &path)
 {
     SimulationData data;
+    std::vector<SimulationData> definitions;
+
+    auto require = [](const json &j, std::string_view key, const std::filesystem::path &path) {
+        if (!j.contains(key))
+            STAR_THROW(std::string{"Missing required field '"} + std::string{key} + "' in " + path.string());
+    };
 
     try
     {
@@ -110,6 +115,20 @@ static SimulationData LoadBoundsInfoFromFile(const std::filesystem::path &path)
 
             require(j, "enabled_fog_types", path);
             from_json(j["enabled_fog_types"], data.fogStatus);
+
+            require(j, "selected_skyboxes", path);
+            const std::vector<std::string> skyboxes = j["selected_skyboxes"].get<std::vector<std::string>>();
+            if (skyboxes.empty())
+                STAR_THROW("Controller file selects no skyboxes: " + path.string());
+
+            // Each selected skybox becomes its own simulation run in the sequence.
+            definitions.reserve(skyboxes.size());
+            for (const std::string &skybox : skyboxes)
+            {
+                SimulationData definition = data;
+                definition.selectedSkybox = skybox;
+                definitions.push_back(std::move(definition));
+            }
         }
     }
     catch (const nlohmann::json::out_of_range &ex)
@@ -133,14 +152,28 @@ static SimulationData LoadBoundsInfoFromFile(const std::filesystem::path &path)
         STAR_THROW(oss.str());
     }
 
-    return data;
+    return definitions;
 }
 
-int Reader::operator()(const std::filesystem::path &filePath)
+int SimulationRunsReader::operator()(const std::filesystem::path &filePath)
 {
     assert(filePath.extension() == ".json" && "Requested file is not an expected json file");
 
-    m_loadedBounds.set_value(LoadBoundsInfoFromFile(filePath));
+    try
+    {
+        SimulationRuns runs;
+        for (SimulationData &definition : LoadBoundsInfoFromFile(filePath))
+        {
+            runs.emplace_back(std::move(definition));
+        }
+        m_result.set_value(std::move(runs));
+    }
+    catch (...)
+    {
+        // The worker policy does not catch task exceptions, so deliver the failure through the future.
+        m_result.set_exception(std::current_exception());
+    }
+
     return 0;
 }
 } // namespace service::simulation_controller

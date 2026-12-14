@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <execution>
+#include <fstream>
 #include <limits>
 #include <numeric>
 #include <ranges>

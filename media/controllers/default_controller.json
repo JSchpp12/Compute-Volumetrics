@@ -1,5 +1,5 @@
 {
-  "numSteps": 3,
+  "numSteps": 10,
   "initial_camera_height_above_ground": 10,
   "enabled_fog_types": {
     "linear": true,
@@ -7,10 +7,11 @@
     "marched_homogenous": false,
     "marched": true
   },
+  "selected_skyboxes": ["autumn_field_puresky_4k"],
   "camera_controller_type": "circle",
   "circle_controller_settings": {
-    "num_camera_positions": 1,
-    "rotation_degree_per_tick": 1.0,
+    "num_camera_positions": 2,
+    "rotation_degree_per_tick": 90.0,
     "start_camera_direction": {
       "x": 0.0872,
       "y": 0,
@@ -30,10 +31,10 @@
     },
     "marchedInfo": {
       "defaultDensity": 0,
-      "lightPropertyDirG": 0.8,
+      "lightPropertyDirG": 0.3,
       "sigmaAbsorption": 0.00001,
-      "sigmaScattering": 0.001,
-      "stepSizeDist": 300,
+      "sigmaScattering": 0.0001,
+      "stepSizeDist": 30,
       "stepSizeDist_light": 500,
       "densityMultiplier": 0.01,
       "distanceTransparencyCutoff": 0.99,
@@ -54,12 +55,12 @@
     },
     "marchedInfo": {
       "defaultDensity": 0,
-      "lightPropertyDirG": 0.8,
+      "lightPropertyDirG": 0.3,
       "sigmaAbsorption": 0.00001,
       "sigmaScattering": 0.0001,
-      "stepSizeDist": 300,
+      "stepSizeDist": 30,
       "stepSizeDist_light": 500,
-      "densityMultiplier": 10.0,
+      "densityMultiplier": 50.0,
       "distanceTransparencyCutoff": 0.99,
       "colorTransparencyCutoff": 0.01,
       "lightExtinctionScale": 0.05

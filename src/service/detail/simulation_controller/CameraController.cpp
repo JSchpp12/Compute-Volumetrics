@@ -1,5 +1,7 @@
 #include "service/detail/simulation_controller/CameraController.hpp"
 
+#include <cassert>
+
 namespace service::simulation_controller
 {
 CameraController::CameraController(camera_controller::Circle controller) : m_controller(std::move(controller))
@@ -11,7 +13,7 @@ bool CameraController::operator!() const
     return m_controller.has_value();
 }
 
-void CameraController::tick(star::StarCamera &camera)
+CameraValues CameraController::tick()
 {
     assert(m_controller.has_value() && "No controller has been registered");
 
@@ -19,20 +21,24 @@ void CameraController::tick(star::StarCamera &camera)
     {
         if (auto *c = std::get_if<service::simulation_controller::camera_controller::Circle>(&m_controller.value()))
         {
-            c->tick(camera);
+            return c->tick();
         }
     }
+
+    return {};
 }
 
-void CameraController::reset(star::StarCamera &camera)
+CameraValues CameraController::reset()
 {
     if (m_controller)
     {
         if (auto *c = std::get_if<service::simulation_controller::camera_controller::Circle>(&m_controller.value()))
         {
-            c->reset(camera);
+            return c->reset();
         }
     }
+
+    return {};
 }
 
 std::optional<bool> CameraController::isDone() const

@@ -17,8 +17,6 @@ std::optional<std::string> validateAppConfig(const AppConfigInfo &cfg)
         return "Config: 'volumeName' must not be empty";
     if (cfg.terrainDir.empty())
         return "Config: 'terrainDir' must not be empty";
-    if (cfg.skyboxPath.empty())
-        return "Config: 'skyboxPath' must not be empty";
 
     {
         auto resolved = io::resolvePath(std::filesystem::path{cfg.terrainDir}, PathKind::directory);

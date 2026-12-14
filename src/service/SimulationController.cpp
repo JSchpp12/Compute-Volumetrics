@@ -1,37 +1,47 @@
 #include "service/SimulationController.hpp"
 
+#include "SkyboxController.hpp"
+#include "Volume.hpp"
 #include "service/detail/simulation_controller/CameraController.hpp"
-#include "service/detail/simulation_controller/Writer.hpp"
 #include "service/detail/simulation_controller/camera_controller/Circle.hpp"
 #include "util/FieldOfView.hpp"
 
-#include <starlight/command/FileIO/WriteToFile.hpp>
+#include <star_skybox/command/GetSkyboxRegistration.hpp>
 #include <starlight/core/logging/LoggingFactory.hpp>
+#include <starlight/service/InitParameters.hpp>
+#include <starlight/virtual/StarCamera.hpp>
 
-#include <star_common/helper/PathHelpers.hpp>
+#include <cassert>
+#include <utility>
 
-#include <filesystem>
+SimulationControllerService SimulationControllerService::Make(std::filesystem::path controllerFilePath)
+{
+    return SimulationControllerService{
+        service::simulation_controller::SimulationFactory{std::move(controllerFilePath)}};
+}
 
-SimulationControllerService::SimulationControllerService(std::string controllerFilePath)
-    : m_controllerFilePath(std::move(controllerFilePath)), m_worldHeightAtCenterTerrain(0.0), m_stepCounter(0),
-      m_fogTypeTracker(Fog::Type::sNone), m_onTriggerUpdate(*this), m_onListenForDone(*this), m_onGetCameraInfo(*this)
+SimulationControllerService SimulationControllerService::Make(std::filesystem::path controllerFilePath,
+                                                              std::shared_ptr<bool> doneFlag)
+{
+    return SimulationControllerService{service::simulation_controller::SimulationFactory{std::move(controllerFilePath)},
+                                       std::move(doneFlag)};
+}
+
+SimulationControllerService::SimulationControllerService(service::simulation_controller::SimulationFactory factory)
+    : m_factory(std::move(factory)), m_onTriggerUpdate(*this), m_onListenForDone(*this), m_onGetCameraInfo(*this)
 {
 }
 
-SimulationControllerService::SimulationControllerService(std::string controllerFilePath, std::shared_ptr<bool> doneFlag)
-    : m_controllerFilePath(std::move(controllerFilePath)), m_worldHeightAtCenterTerrain(0.0), m_stepCounter(0),
-      m_fogTypeTracker(Fog::Type::sNone), m_onTriggerUpdate(*this), m_onListenForDone(*this), m_onGetCameraInfo(*this),
+SimulationControllerService::SimulationControllerService(service::simulation_controller::SimulationFactory factory,
+                                                         std::shared_ptr<bool> doneFlag)
+    : m_factory(std::move(factory)), m_onTriggerUpdate(*this), m_onListenForDone(*this), m_onGetCameraInfo(*this),
       m_doneFlag(std::move(doneFlag))
 {
 }
 
 SimulationControllerService::SimulationControllerService(SimulationControllerService &&other)
-    : m_controllerFilePath(std::move(other.m_controllerFilePath)),
-      m_worldHeightAtCenterTerrain(std::move(other.m_worldHeightAtCenterTerrain)),
-      m_stepCounter(std::move(other.m_stepCounter)), m_fogTypeTracker(std::move(other.m_fogTypeTracker)),
-      m_activeSimulation(std::move(other.m_activeSimulation)), m_isPrimed(other.m_isPrimed),
-      m_cameraPositioned(other.m_cameraPositioned), m_cmd(other.m_cmd), m_doneFlag(other.m_doneFlag),
-      m_onTriggerUpdate(*this), m_onListenForDone(*this), m_onGetCameraInfo(*this)
+    : m_factory(std::move(other.m_factory)), m_sequence(std::move(other.m_sequence)), m_cmd(other.m_cmd),
+      m_doneFlag(other.m_doneFlag), m_onTriggerUpdate(*this), m_onListenForDone(*this), m_onGetCameraInfo(*this)
 {
     if (m_cmd != nullptr)
     {
@@ -44,13 +54,8 @@ SimulationControllerService &SimulationControllerService::operator=(SimulationCo
 {
     if (this != &other)
     {
-        m_controllerFilePath = std::move(other.m_controllerFilePath);
-        m_worldHeightAtCenterTerrain = std::move(other.m_worldHeightAtCenterTerrain);
-        m_stepCounter = std::move(other.m_stepCounter);
-        m_fogTypeTracker = std::move(other.m_fogTypeTracker);
-        m_activeSimulation = std::move(other.m_activeSimulation);
-        m_isPrimed = other.m_isPrimed;
-        m_cameraPositioned = other.m_cameraPositioned;
+        m_factory = std::move(other.m_factory);
+        m_sequence = std::move(other.m_sequence);
         m_cmd = other.m_cmd;
         m_doneFlag = other.m_doneFlag;
 
@@ -78,16 +83,106 @@ void SimulationControllerService::cleanupListeners(star::core::CommandBus &cmdBu
     m_onGetCameraInfo.cleanup(cmdBus);
 }
 
-static void WriteDefaultControllerInfo(star::core::CommandBus &cmdBus, const std::string &path)
+service::simulation_controller::SimulationSequence &SimulationControllerService::sequence()
 {
-    auto writePayload = star::job::tasks::io::WritePayload{path, service::simulation_controller::Writer{}};
-    auto writeCmd = star::command::file_io::WriteToFile(star::job::tasks::io::CreateWriteTask(std::move(writePayload)));
-    cmdBus.submit(writeCmd);
+    assert(m_sequence.has_value() && "Simulation sequence requested before init()");
+    return *m_sequence;
 }
 
 void SimulationControllerService::onTriggerUpdate(sim_controller::TriggerUpdate &cmd)
 {
-    cmd.getReply().set(updateSim(cmd.volume, cmd.camera));
+    auto &simulations = sequence();
+    auto result = simulations.update();
+
+    apply(cmd.volume, cmd.camera, result.values);
+
+    if (result.stageStarted && result.skybox)
+    {
+        // One-time resolution per stage start: the command bus maps the run's skybox display
+        // name to its library handle; the app-owned controller only ever sees handles.
+        assert(m_cmd != nullptr && "Command bus should have been registered during setInitParameters");
+        star::skybox::command::GetSkyboxRegistration lookup{star::skybox::command::ByDisplayName{*result.skybox}};
+        m_cmd->submit(lookup);
+        const auto &registrations = lookup.getReply();
+        if (!registrations)
+        {
+            star::core::logging::warning("Skybox swap for stage '", *result.skybox,
+                                         "' failed: ", registrations.error().what());
+        }
+        else if (registrations.empty())
+        {
+            star::core::logging::warning("Skybox swap for stage '", *result.skybox, "' failed: no matching skybox");
+        }
+        else
+        {
+            cmd.skyboxController.request(registrations.front().handle);
+        }
+    }
+
+    if (result.stageDone)
+        simulations.prepareNext();
+
+    if (m_doneFlag && result.sequenceDone)
+    {
+        *m_doneFlag = true;
+    }
+
+    sim_controller::UpdateStatus status;
+    status.stageStarted = result.stageStarted;
+    status.stageDone = result.stageDone;
+    status.cameraLocation =
+        result.values.camera.position.has_value() || result.values.camera.heightAboveGround.has_value();
+    status.cameraViewDirection =
+        result.values.camera.viewDirection.has_value() || result.values.camera.rotateRelativeYDegrees.has_value();
+    status.fogParameters = result.values.hasFogParameters();
+    cmd.getReply().set(status);
+}
+
+void SimulationControllerService::apply(Volume &volume, star::StarCamera &camera,
+                                        const service::simulation_controller::SimulationValues &values)
+{
+    if (values.camera.position)
+        camera.setPosition(*values.camera.position);
+    if (values.camera.heightAboveGround)
+    {
+        const auto current = camera.getPosition();
+        camera.setPosition({current.x, current.y + *values.camera.heightAboveGround, current.z});
+    }
+    if (values.camera.viewDirection)
+        camera.setForwardVector(*values.camera.viewDirection);
+    if (values.camera.rotateRelativeYDegrees)
+        camera.rotateRelative(star::Type::Axis::y, *values.camera.rotateRelativeYDegrees);
+
+    if (values.fogType)
+        volume.getRenderer().setFogType(*values.fogType);
+
+    auto &fogInfo = volume.getRenderer().getFogInfo();
+    if (values.linear)
+    {
+        const service::simulation_controller::LinearFogValues &linear = values.linear.value();
+        fogInfo.linearInfo.nearDist = linear.nearDist;
+        fogInfo.linearInfo.farDist = linear.farDist;
+    }
+    if (values.exponential)
+    {
+        const service::simulation_controller::ExpFogValues &exponential = values.exponential.value();
+        fogInfo.expFogInfo.density = exponential.density;
+    }
+    if (values.marched)
+    {
+        const service::simulation_controller::MarchedFogValues &marched = values.marched.value();
+        auto &marchedInfo = fogInfo.marchedInfo;
+        marchedInfo.defaultDensity = marched.defaultDensity;
+        marchedInfo.stepSizeDist = marched.stepSizeDist;
+        marchedInfo.stepSizeDist_light = marched.stepSizeDistLight;
+        marchedInfo.setLightPropertyDirG(marched.lightPropertyDirG);
+        marchedInfo.setSigmaAbsorption(marched.sigmaAbsorption);
+        marchedInfo.setSigmaScattering(marched.sigmaScattering);
+        marchedInfo.setDensityMultiplier(marched.densityMultiplier);
+        marchedInfo.setColorTransparencyCutoff(marched.colorTransparencyCutoff);
+        marchedInfo.setDistanceTransparencyCutoff(marched.distanceTransparencyCutoff);
+        marchedInfo.setLightExtinctionScale(marched.lightExtinctionScale);
+    }
 }
 
 void SimulationControllerService::setInitParameters(star::service::InitParameters &params)
@@ -106,23 +201,7 @@ void SimulationControllerService::init()
     assert(m_cmd && "Command bus should have been registered during setInitParams");
 
     initListeners(*m_cmd);
-    const auto filePath = std::filesystem::path(m_controllerFilePath);
-
-    if (std::filesystem::exists(filePath))
-    {
-        m_activeSimulation =
-            service::simulation_controller::SimulationDataSource::Builder{*m_cmd}.setPath(filePath).build();
-    }
-    else
-    {
-        STAR_THROW("Provided controller file path does not exists: " + filePath.string());
-    }
-
-    m_stepCounter = 1000000;
-}
-
-void SimulationControllerService::switchFogType(Fog::Type newType, Volume &volume, star::StarCamera &camera)
-{
+    m_sequence.emplace(m_factory.build(*m_cmd));
 }
 
 void SimulationControllerService::onCheckIfDone(sim_controller::CheckIfDone &cmd) const
@@ -132,210 +211,10 @@ void SimulationControllerService::onCheckIfDone(sim_controller::CheckIfDone &cmd
 
 void SimulationControllerService::onGetSimulationCameraInfo(sim_controller::GetSimulationCameraInfo &cmd)
 {
-    cmd.getReply().set(getCameraInfo());
-}
-
-std::optional<CameraSweepInfo> SimulationControllerService::getCameraInfo()
-{
-    // Resolves the controller-file read if it is still pending.
-    const auto &simulation = m_activeSimulation.get();
-    const auto *circle = simulation.cameraController.getCircleController();
-    if (circle == nullptr)
-    {
-        return std::nullopt;
-    }
-
-    const int numCameraPositions = circle->getNumCameraPositions();
-    const float rotationDegreesPerTick = circle->getRotationDegreesPerTick();
-    const glm::vec3 startViewDirection = circle->getStartCameraDirection();
-
-    return CameraSweepInfo{
-        .startViewDirection = glm::dot(startViewDirection, startViewDirection) > 0.0f
-                                  ? std::optional<glm::vec3>{startViewDirection}
-                                  : std::nullopt,
-        .startCameraPosition = simulation.startCameraPosition,
-        .numCameraPositions = numCameraPositions,
-        .rotationDegreesPerTick = rotationDegreesPerTick,
-        .rotationSpanDegrees = util::GetRotationSpanDegrees(numCameraPositions, rotationDegreesPerTick),
-    };
-}
-
-void SimulationControllerService::incrementExp(Volume &volume, float t) const
-{
-    const auto &steps = m_activeSimulation.get().steps;
-    volume.getRenderer().getFogInfo().expFogInfo.density =
-        steps.start.expFogInfo.density + t * steps.fogInfoChanges.expFogInfo.density;
-}
-
-void SimulationControllerService::incrementLinear(Volume &volume, float t) const
-{
-    const auto &steps = m_activeSimulation.get().steps;
-    volume.getRenderer().getFogInfo().linearInfo.farDist =
-        steps.start.linearInfo.farDist + t * steps.fogInfoChanges.linearInfo.farDist;
-    volume.getRenderer().getFogInfo().linearInfo.nearDist =
-        steps.start.linearInfo.nearDist + t * steps.fogInfoChanges.linearInfo.nearDist;
-}
-
-void SimulationControllerService::incrementMarched(Volume &volume, float t) const
-{
-    const auto &steps = m_activeSimulation.get().steps;
-    volume.getRenderer().getFogInfo().marchedInfo.defaultDensity =
-        steps.start.marchedInfo.defaultDensity + t * steps.fogInfoChanges.marchedInfo.defaultDensity;
-    volume.getRenderer().getFogInfo().marchedInfo.stepSizeDist =
-        steps.start.marchedInfo.stepSizeDist + t * steps.fogInfoChanges.marchedInfo.stepSizeDist;
-    volume.getRenderer().getFogInfo().marchedInfo.stepSizeDist_light =
-        steps.start.marchedInfo.stepSizeDist_light + t * steps.fogInfoChanges.marchedInfo.stepSizeDist_light;
-    volume.getRenderer().getFogInfo().marchedInfo.setLightPropertyDirG(
-        steps.start.marchedInfo.getLightPropertyDirG() + t * steps.fogInfoChanges.marchedInfo.getLightPropertyDirG());
-    volume.getRenderer().getFogInfo().marchedInfo.setSigmaAbsorption(
-        steps.start.marchedInfo.getSigmaAbsorption() + t * steps.fogInfoChanges.marchedInfo.getSigmaAbsorption());
-    volume.getRenderer().getFogInfo().marchedInfo.setSigmaScattering(
-        steps.start.marchedInfo.getSigmaScattering() + t * steps.fogInfoChanges.marchedInfo.getSigmaScattering());
-    volume.getRenderer().getFogInfo().marchedInfo.setDensityMultiplier(
-        steps.start.marchedInfo.getDensityMultiplier() + t * steps.fogInfoChanges.marchedInfo.getDensityMultiplier());
-    volume.getRenderer().getFogInfo().marchedInfo.setColorTransparencyCutoff(
-        steps.start.marchedInfo.getColorTransparencyCutoff() +
-        t * steps.fogInfoChanges.marchedInfo.getColorTransparencyCutoff());
-    volume.getRenderer().getFogInfo().marchedInfo.setDistanceTransparencyCutoff(
-        steps.start.marchedInfo.getDistanceTransparencyCutoff() +
-        t * steps.fogInfoChanges.marchedInfo.getDistanceTransparencyCutoff());
-    volume.getRenderer().getFogInfo().marchedInfo.setLightExtinctionScale(
-        steps.start.marchedInfo.getLightExtinctionScale() +
-        t * steps.fogInfoChanges.marchedInfo.getLightExtinctionScale());
+    cmd.getReply().set(sequence().getCameraInfo());
 }
 
 bool SimulationControllerService::isDone() const
 {
-    if (!m_activeSimulation.isLoaded())
-    {
-        return false;
-    }
-
-    const auto &simulation = m_activeSimulation.get();
-    return m_stepCounter == simulation.steps.numSteps - 1 && simulation.cameraController.isDone().value() &&
-           selectNextFogType() == Fog::Type::sCount;
-}
-
-sim_controller::UpdateStatus SimulationControllerService::updateSim(Volume &volume, star::StarCamera &camera)
-{
-    sim_controller::UpdateStatus status;
-
-    if (!m_cameraPositioned)
-    {
-        applyInitialCamera(camera);
-        m_cameraPositioned = true;
-    }
-
-    auto &simulation = m_activeSimulation.get();
-    auto &controller = simulation.cameraController;
-
-    if (!m_isPrimed)
-    {
-        m_fogTypeTracker = selectNextFogType();
-        if (static_cast<Fog::Type>(m_fogTypeTracker) == Fog::Type::sCount)
-        {
-            STAR_THROW("Controller does not contain any valid fog types");
-        }
-
-        volume.getRenderer().setFogType(m_fogTypeTracker);
-        controller.reset(camera);
-        m_stepCounter = 0;
-        m_isPrimed = true;
-
-        status.cameraLocation = true;
-        status.cameraViewDirection = true;
-    }
-    else if (m_stepCounter == simulation.steps.numSteps - 1)
-    {
-        const bool camDone = controller.isDone().value();
-        if (camDone)
-        {
-            m_fogTypeTracker = selectNextFogType();
-            star::core::logging::info("Resetting camera controller");
-
-            controller.reset(camera);
-
-            if (m_fogTypeTracker != Fog::Type::sCount)
-            {
-                //  set next fog type -- circle done
-                star::core::logging::info("Setting next fog type");
-
-                volume.getRenderer().setFogType(m_fogTypeTracker);
-                m_stepCounter = 0;
-            }
-        }
-        else
-        {
-            star::core::logging::info("Incrementing camera controller");
-            status.cameraViewDirection = true;
-            controller.tick(camera);
-            m_stepCounter = 0;
-        }
-    }
-    else
-    {
-        m_stepCounter++;
-    }
-
-    float t = (m_stepCounter > 0) ? float(m_stepCounter) / float(simulation.steps.numSteps - 1) : 0.0f;
-    status.fogParameters = true;
-    switch (static_cast<Fog::Type>(m_fogTypeTracker))
-    {
-    case (Fog::Type::sMarched):
-        incrementMarched(volume, t);
-        break;
-    case (Fog::Type::sLinear):
-        incrementLinear(volume, t);
-        break;
-    case (Fog::Type::sExponential):
-        incrementExp(volume, t);
-        break;
-    default:
-        return status;
-    }
-
-    if (isDone() && m_doneFlag)
-    {
-        *m_doneFlag = true;
-    }
-
-    return status;
-}
-
-Fog::Type SimulationControllerService::selectNextFogType() const
-{
-    auto selected = Fog::Type::sCount;
-    const size_t count = static_cast<size_t>(Fog::Type::sCountOfNonDebugTypes);
-    const auto &fogStatus = m_activeSimulation.get().fogStatus;
-
-    for (size_t i = static_cast<size_t>(m_fogTypeTracker) + 1; i < count; i++)
-    {
-        if (fogStatus.isEnabled(static_cast<Fog::Type>(i)))
-        {
-            selected = static_cast<Fog::Type>(i);
-            break;
-        }
-    }
-
-    return selected;
-}
-
-void SimulationControllerService::applyInitialCamera(star::StarCamera &cam)
-{
-    const auto &simulation = m_activeSimulation.get();
-
-    if (simulation.startCameraPosition.has_value())
-    {
-        cam.setPosition(simulation.startCameraPosition.value());
-        return;
-    }
-
-    const auto &camPos = cam.getPosition();
-    // cam pos starts at ground level
-    cam.setPosition({camPos.x, camPos.y + static_cast<float>(simulation.initialCameraHeightAboveGround), camPos.z});
-
-    if (simulation.initialCameraHeightAboveGround <= 0)
-    {
-        STAR_THROW("Invalid initial camera height above ground provided. It must be greater than 0");
-    }
+    return m_sequence.has_value() && m_sequence->isComplete();
 }

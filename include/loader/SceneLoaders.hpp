@@ -3,13 +3,16 @@
 #include "loader/SceneDescription.hpp"
 
 #include <star_skybox/struct/SkyboxInfo.hpp>
-#include <starlight/core/device/DeviceContext.hpp>
 
 #include <filesystem>
 #include <memory>
 
 namespace star
 {
+namespace core::device
+{
+class DeviceContext;
+}
 class StarObject;
 class StarCamera;
 } // namespace star

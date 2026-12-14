@@ -4,6 +4,7 @@
 
 #include <starlight/job/tasks/IOTask.hpp>
 
+#include <algorithm>
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
@@ -20,11 +21,9 @@ struct TempDirectory
 {
     TempDirectory()
     {
-        const auto stamp = static_cast<std::uint64_t>(
-            std::chrono::steady_clock::now().time_since_epoch().count());
-        m_path = fs::temp_directory_path() /
-                 ("star_skybox_library_test_" + std::to_string(stamp) + "_" +
-                  std::to_string(reinterpret_cast<std::uintptr_t>(this)));
+        const auto stamp = static_cast<std::uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count());
+        m_path = fs::temp_directory_path() / ("star_skybox_library_test_" + std::to_string(stamp) + "_" +
+                                              std::to_string(reinterpret_cast<std::uintptr_t>(this)));
         fs::create_directories(m_path);
     }
 
@@ -57,7 +56,7 @@ star::skybox::io::SkyboxLibraryResult ScanDirectory(const fs::path &directory)
 }
 } // namespace
 
-TEST(SkyboxLibraryReader, PairsSidecarsWithExrAndSorts)
+TEST(SkyboxLibraryReader, PairsSidecarsWithExr)
 {
     TempDirectory temp;
 
@@ -76,20 +75,16 @@ TEST(SkyboxLibraryReader, PairsSidecarsWithExrAndSorts)
     const auto result = ScanDirectory(temp.m_path);
     ASSERT_TRUE(result.has_value()) << (result ? std::string{} : result.error());
 
-    const auto &entries = *result;
-    ASSERT_EQ(entries.size(), 4u);
+    // The reader pairs sidecars with their sibling EXR and emits them in base-file-name order, so the
+    // scan result is deterministic regardless of the filesystem's directory-iteration order.
+    std::vector<std::string> filenames;
+    for (const auto &texturePath : *result)
+        filenames.push_back(texturePath.filename().string());
 
-    EXPECT_EQ(entries[0].displayName, "Alpha");
-    EXPECT_EQ(entries[0].texturePath.filename().string(), "b.exr");
-    EXPECT_EQ(entries[1].displayName, "Zulu");
-    EXPECT_EQ(entries[1].texturePath.filename().string(), "a.exr");
-    EXPECT_EQ(entries[2].displayName, "foo.bar");
-    EXPECT_EQ(entries[2].texturePath.filename().string(), "foo.bar.exr");
-    EXPECT_EQ(entries[3].displayName, "malformed");
-    EXPECT_EQ(entries[3].texturePath.filename().string(), "malformed.exr");
+    EXPECT_EQ(filenames, (std::vector<std::string>{"a.exr", "b.exr", "foo.bar.exr", "malformed.exr"}));
 
-    for (const auto &entry : entries)
-        EXPECT_TRUE(entry.texturePath.is_absolute());
+    for (const auto &texturePath : *result)
+        EXPECT_TRUE(texturePath.is_absolute());
 }
 
 TEST(SkyboxLibraryReader, MissingDirectoryReportsError)
