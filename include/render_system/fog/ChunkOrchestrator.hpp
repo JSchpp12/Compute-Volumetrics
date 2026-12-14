@@ -7,6 +7,7 @@
 #include "render_system/fog/sync/SyncProvider.hpp"
 
 #include <starlight/core/device/DeviceContext.hpp>
+#include <starlight/wrappers/graphics/StarCommandBuffer.hpp>
 
 #include <vulkan/vulkan.hpp>
 

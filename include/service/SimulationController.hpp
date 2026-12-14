@@ -7,6 +7,7 @@
 #include "service/detail/simulation_controller/SimulationDataSource.hpp"
 
 #include <starlight/policy/command/ListenFor.hpp>
+#include <starlight/service/InitParameters.hpp>
 #include <starlight/virtual/StarCamera.hpp>
 
 #include <memory>

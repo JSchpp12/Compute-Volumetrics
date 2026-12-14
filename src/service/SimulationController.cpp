@@ -6,6 +6,7 @@
 #include "util/FieldOfView.hpp"
 
 #include <starlight/command/FileIO/WriteToFile.hpp>
+#include <starlight/core/logging/LoggingFactory.hpp>
 
 #include <star_common/helper/PathHelpers.hpp>
 

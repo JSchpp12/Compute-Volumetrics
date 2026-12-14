@@ -4,6 +4,7 @@
 #include "render_system/fog/commands/Pass.hpp"
 
 #include <star_common/FrameTracker.hpp>
+#include <starlight/core/device/managers/GraphicsContainer.hpp>
 #include <starlight/core/helper/queue/QueueHelpers.hpp>
 
 using namespace render_system::fog;

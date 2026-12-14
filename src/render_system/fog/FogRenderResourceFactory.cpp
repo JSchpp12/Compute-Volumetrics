@@ -11,6 +11,8 @@
 #include <starlight/command/transfer/SubmitTextureTransfer.hpp>
 #include <starlight/core/Exceptions.hpp>
 #include <starlight/core/device/DeviceContext.hpp>
+#include <starlight/core/device/managers/GraphicsContainer.hpp>
+#include <starlight/core/device/managers/Image.hpp>
 #include <starlight/core/helper/command_buffer/CommandBufferHelpers.hpp>
 #include <starlight/core/helper/queue/QueueHelpers.hpp>
 #include <starlight/core/logging/LoggingFactory.hpp>
