@@ -12,7 +12,6 @@
         "objectMovementSpeed": 300.0
     },
     "simControllerPath": "controllers/default_controller.json",
-    "skyboxPath": "skybox/autumn_field_puresky_4k.exr",
     "terrainDir": "terrains/culling_test_4chunk",
     "volumeName": "demo_1"
 }
