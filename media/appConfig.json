@@ -12,6 +12,6 @@
         "objectMovementSpeed": 300.0
     },
     "simControllerPath": "controllers/default_controller.json",
-    "terrainDir": "terrains/culling_test_4chunk",
+    "terrainDir": "terrains/159_mini",
     "volumeName": "demo_1"
 }
