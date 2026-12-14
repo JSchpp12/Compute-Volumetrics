@@ -3,16 +3,16 @@
 #include "command/sim_controller/CheckIfDone.hpp"
 #include "command/sim_controller/GetSimulationCameraInfo.hpp"
 #include "command/sim_controller/TriggerUpdate.hpp"
-#include "service/detail/simulation_controller/FogEnabler.hpp"
-#include "service/detail/simulation_controller/SimulationDataSource.hpp"
+#include "service/detail/simulation_controller/SimulationFactory.hpp"
+#include "service/detail/simulation_controller/SimulationSequence.hpp"
 
 #include <starlight/policy/command/ListenFor.hpp>
 #include <starlight/service/InitParameters.hpp>
 #include <starlight/virtual/StarCamera.hpp>
 
+#include <filesystem>
 #include <memory>
 #include <optional>
-#include <string>
 
 template <typename T>
 using ListenForTriggerUpdate =
@@ -29,12 +29,8 @@ using ListenForCameraInfo = star::policy::command::ListenFor<T, sim_controller::
                                                              sim_controller::get_simulation_camera_info::GetTypeName,
                                                              &T::onGetSimulationCameraInfo>;
 
-class Volume;
-
 namespace star
 {
-class StarCamera;
-
 namespace core
 {
 class WorkerPool;
@@ -54,8 +50,12 @@ struct InitParameters;
 class SimulationControllerService
 {
   public:
-    explicit SimulationControllerService(std::string controllerFilePath);
-    explicit SimulationControllerService(std::string controllerFilePath, std::shared_ptr<bool> doneFlag);
+    /// @brief Builds a service that reads and plays the controller file at `controllerFilePath`.
+    [[nodiscard]] static SimulationControllerService Make(std::filesystem::path controllerFilePath);
+    /// @brief As above, and sets `doneFlag` once the whole simulation sequence completes.
+    [[nodiscard]] static SimulationControllerService Make(std::filesystem::path controllerFilePath,
+                                                           std::shared_ptr<bool> doneFlag);
+
     SimulationControllerService(const SimulationControllerService &) = delete;
     SimulationControllerService &operator=(const SimulationControllerService &) = delete;
     SimulationControllerService(SimulationControllerService &&);
@@ -81,25 +81,19 @@ class SimulationControllerService
     bool isDone() const;
 
   private:
-    service::simulation_controller::SimulationDataSource m_activeSimulation;
-    std::string m_controllerFilePath;
-    int m_stepCounter = 0;
-    Fog::Type m_fogTypeTracker = Fog::Type::sNone;
-    bool m_isPrimed = false;
-    bool m_cameraPositioned = false;
+    explicit SimulationControllerService(service::simulation_controller::SimulationFactory factory);
+    explicit SimulationControllerService(service::simulation_controller::SimulationFactory factory,
+                                          std::shared_ptr<bool> doneFlag);
+
+    service::simulation_controller::SimulationFactory m_factory;
+    std::optional<service::simulation_controller::SimulationSequence> m_sequence;
     star::core::CommandBus *m_cmd = nullptr;
     std::shared_ptr<bool> m_doneFlag = nullptr;
     ListenForTriggerUpdate<SimulationControllerService> m_onTriggerUpdate;
     ListenForCheckIfDone<SimulationControllerService> m_onListenForDone;
     ListenForCameraInfo<SimulationControllerService> m_onGetCameraInfo;
 
-    std::optional<CameraSweepInfo> getCameraInfo();
-    void incrementLinear(Volume &volume, float t) const;
-    void incrementExp(Volume &volume, float t) const;
-    void incrementMarched(Volume &volume, float t) const;
-    sim_controller::UpdateStatus updateSim(Volume &volume, star::StarCamera &camera);
+    service::simulation_controller::SimulationSequence &sequence();
     void initListeners(star::core::CommandBus &cmdBus);
     void cleanupListeners(star::core::CommandBus &cmdBus);
-    Fog::Type selectNextFogType() const;
-    void applyInitialCamera(star::StarCamera &cam);
 };

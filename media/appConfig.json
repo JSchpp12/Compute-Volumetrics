@@ -2,6 +2,7 @@
     "aggressiveTerrainTextureLoading": true,
     "enableCutoffHighlighting": false,
     "enableDistanceMarkers": false,
+    "enableTerrainFilteringToSimulationBounds": true,
     "enableTransmittanceMapDebug": false,
     "engineConfigPath": "default_Star.cfg",
     "forceFlatTerrains": false,
@@ -12,6 +13,6 @@
     },
     "simControllerPath": "controllers/default_controller.json",
     "skyboxPath": "skybox/autumn_field_puresky_4k.exr",
-    "terrainDir": "terrains/159_mini",
+    "terrainDir": "terrains/culling_test_4chunk",
     "volumeName": "demo_1"
 }

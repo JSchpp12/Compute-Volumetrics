@@ -78,9 +78,12 @@ class SkyboxController
         return m_entries;
     }
 
+    /// @brief Handle shown as active: the requested skybox while a swap is in flight, otherwise the committed one.
     [[nodiscard]] std::optional<star::Handle> activeHandle() const noexcept
     {
-        return m_active;
+        if (m_inFlight.has_value())
+            return m_inFlight->requested;
+        return m_committed;
     }
 
     [[nodiscard]] const std::optional<std::string> &scanError() const noexcept
@@ -96,25 +99,26 @@ class SkyboxController
   private:
     void cacheRegistrations(star::core::device::DeviceContext &context);
 
-    /// @brief A committed swap whose pass-readiness result has not been reported yet.
+    /// @brief An accepted swap whose pass-readiness result has not been reported yet. At most one exists: apply()
+    /// swaps only the skybox's first material and rejects a swap while one for that material is in flight.
     struct InFlightSwap
     {
         star::Handle material;
         star::Handle requested;
         star::skybox::SkyboxInfo requestedInfo;
-        std::optional<star::Handle> previous;
     };
 
     star::skybox::SkyboxInfo m_cachedActiveInfo;
     std::vector<EntryView> m_entries;
-    std::optional<star::Handle> m_active;
+    /// @brief Skybox whose swap was last committed. A rollback leaves it unchanged.
+    std::optional<star::Handle> m_committed;
     std::optional<star::Handle> m_pending;
     std::optional<std::string> m_scanError;
 
     std::shared_ptr<star::StarObject> m_skybox;
     star::Handle m_passCommandBuffer;
     star::common::EventBus *m_evtBus{nullptr};
-    std::vector<InFlightSwap> m_inFlightSwaps;
+    std::optional<InFlightSwap> m_inFlight;
     star::policy::event::ListenForMaterialSwapRolledBack<SkyboxController> m_listenForRollback;
     star::policy::event::ListenForMaterialSwapCommitted<SkyboxController> m_listenForCommitted;
 };

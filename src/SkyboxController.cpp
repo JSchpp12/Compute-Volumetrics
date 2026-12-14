@@ -17,14 +17,11 @@
 #include <algorithm>
 #include <exception>
 #include <expected>
-#include <iterator>
 #include <utility>
 
 using EntryView = SkyboxController::EntryView;
 
 /// @brief Finds the registration for the skybox the scene was configured with.
-/// @details Matches the exact path first, then the filename, mirroring SkyboxFileService::findHandleByPath so the
-/// controller and any caller holding the configured path agree on which entry is meant.
 static const EntryView *FindRegistrationForPath(const std::vector<EntryView> &entries,
                                                 const std::filesystem::path &texturePath)
 {
@@ -82,9 +79,9 @@ std::shared_ptr<star::StarObject> SkyboxController::createSkybox(star::core::dev
                                                                  const std::filesystem::path &configuredTexturePath)
 {
     m_skybox.reset();
-    m_active.reset();
+    m_committed.reset();
     m_pending.reset();
-    m_inFlightSwaps.clear();
+    m_inFlight.reset();
 
     cacheRegistrations(context);
 
@@ -102,7 +99,7 @@ std::shared_ptr<star::StarObject> SkyboxController::createSkybox(star::core::dev
     // The single skybox creator: the object and its initial resource are built together. Later selections swap the
     // same object's material resource through apply().
     m_skybox = loader::LoadSkybox(context, skyboxContext, initial->texturePath, *info);
-    m_active = initial->handle;
+    m_committed = initial->handle;
 
     m_cachedActiveInfo = *info;
     return m_skybox;
@@ -134,18 +131,9 @@ void SkyboxController::onMaterialSwapRolledBack(const star::event::MaterialSwapR
 {
     keepAlive = true;
 
-    const auto it = std::find_if(m_inFlightSwaps.rbegin(), m_inFlightSwaps.rend(),
-                                 [&event](const InFlightSwap &swap) { return swap.material == event.getMaterial(); });
-
-    if (it == m_inFlightSwaps.rend())
-        return;
-
-    if (m_active.has_value() && *m_active == it->requested)
-    {
-        m_active = it->previous;
-    }
-
-    m_inFlightSwaps.erase(std::next(it).base());
+    // The committed handle is untouched, so dropping the in-flight record restores the active skybox by itself.
+    if (m_inFlight.has_value() && m_inFlight->material == event.getMaterial())
+        m_inFlight.reset();
 }
 
 void SkyboxController::onMaterialSwapCommitted(const star::event::MaterialSwapCommitted &event, bool &keepAlive)
@@ -153,12 +141,11 @@ void SkyboxController::onMaterialSwapCommitted(const star::event::MaterialSwapCo
     keepAlive = true;
 
     event.getResults().forEach([this](const star::MaterialSwapCommitInfo &commit) {
-        const auto it = std::find_if(m_inFlightSwaps.begin(), m_inFlightSwaps.end(),
-                                     [&commit](const InFlightSwap &swap) { return swap.material == commit.material; });
-        if (it != m_inFlightSwaps.end())
+        if (m_inFlight.has_value() && m_inFlight->material == commit.material)
         {
-            m_cachedActiveInfo = std::move(it->requestedInfo);
-            m_inFlightSwaps.erase(it);
+            m_cachedActiveInfo = std::move(m_inFlight->requestedInfo);
+            m_committed = m_inFlight->requested;
+            m_inFlight.reset();
         }
     });
 }
@@ -183,7 +170,8 @@ void SkyboxController::apply(star::core::device::DeviceContext &context, star::s
         return;
     }
 
-    if (m_active.has_value() && *m_active == requested)
+    const auto active = activeHandle();
+    if (active.has_value() && *active == requested)
     {
         m_pending.reset();
         return;
@@ -207,9 +195,7 @@ void SkyboxController::apply(star::core::device::DeviceContext &context, star::s
 
     // Only one swap per material may be in flight. Submitting a second would discard the older swap's rollback
     // record, so a late rollback could restore the wrong active handle or rebind an already-retired image.
-    const bool swapPending =
-        std::any_of(m_inFlightSwaps.begin(), m_inFlightSwaps.end(),
-                    [&materials](const InFlightSwap &swap) { return swap.material == materials.front(); });
+    const bool swapPending = m_inFlight.has_value() && m_inFlight->material == materials.front();
     if (swapPending)
     {
         star::core::logging::warning("Skybox swap to '", entry->displayName,
@@ -256,14 +242,10 @@ void SkyboxController::apply(star::core::device::DeviceContext &context, star::s
         }
         else
         {
-            // The pending check above guarantees this material has no other in-flight swap, so the record is
-            // unambiguous for a rollback.
-            m_inFlightSwaps.push_back({.material = materials.front(),
-                                       .requested = requested,
-                                       .requestedInfo = std::move(*info),
-                                       .previous = m_active});
+            m_inFlight = InFlightSwap{.material = materials.front(),
+                                      .requested = requested,
+                                      .requestedInfo = std::move(*info)};
 
-            m_active = requested;
             star::core::logging::info("Skybox swap to '", entry->displayName,
                                       "' accepted; material commits when ready");
         }

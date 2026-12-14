@@ -43,6 +43,22 @@
             }
         },
         {
+            "name": "linux-arm64-base",
+            "hidden": true,
+            "inherits": "vcpkg",
+            "cacheVariables": {
+                "VCPKG_TARGET_TRIPLET": "arm64-linux-dynamic"
+            },
+            "environment": {
+                "VCPKG_DEFAULT_TRIPLET": "arm64-linux-dynamic"
+            },
+            "condition": {
+                "type": "equals",
+                "lhs": "${hostSystemName}",
+                "rhs": "Linux"
+            }
+        },
+        {
             "name": "msvc-base",
             "hidden": true,
             "inherits": "windows-base",
@@ -55,6 +71,15 @@
             "name": "gcc-base",
             "hidden": true,
             "inherits": "linux-base",
+            "cacheVariables": {
+                "CMAKE_C_COMPILER": "gcc",
+                "CMAKE_CXX_COMPILER": "g++"
+            }
+        },
+        {
+            "name": "gcc-arm64-base",
+            "hidden": true,
+            "inherits": "linux-arm64-base",
             "cacheVariables": {
                 "CMAKE_C_COMPILER": "gcc",
                 "CMAKE_CXX_COMPILER": "g++"
@@ -84,6 +109,13 @@
             "name": "ninja-linux-base",
             "hidden": true,
             "inherits": "gcc-base",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/out/build/${presetName}"
+        },
+        {
+            "name": "ninja-linux-arm64-base",
+            "hidden": true,
+            "inherits": "gcc-arm64-base",
             "generator": "Ninja",
             "binaryDir": "${sourceDir}/out/build/${presetName}"
         },
@@ -371,6 +403,46 @@
             ]
         },
         {
+            "name": "linux-arm64-debug-ninja",
+            "displayName": "Linux ARM64 Ninja (gcc) - Debug",
+            "inherits": [
+                "ninja-linux-arm64-base",
+                "cfg-debug"
+            ]
+        },
+        {
+            "name": "linux-arm64-debug-h-ninja",
+            "displayName": "Linux ARM64 Ninja (gcc) - Debug Headless",
+            "inherits": [
+                "ninja-linux-arm64-base",
+                "cfg-debug-headless"
+            ]
+        },
+        {
+            "name": "linux-arm64-release-ninja",
+            "displayName": "Linux ARM64 Ninja (gcc) - Release",
+            "inherits": [
+                "ninja-linux-arm64-base",
+                "cfg-release"
+            ]
+        },
+        {
+            "name": "linux-arm64-relwithdebinfo-ninja",
+            "displayName": "Linux ARM64 Ninja (gcc) - RelWithDebInfo",
+            "inherits": [
+                "ninja-linux-arm64-base",
+                "cfg-relwithdebinfo"
+            ]
+        },
+        {
+            "name": "linux-arm64-release-h-ninja",
+            "displayName": "Linux ARM64 Ninja (gcc) - Release Headless",
+            "inherits": [
+                "ninja-linux-arm64-base",
+                "cfg-release-headless"
+            ]
+        },
+        {
             "name": "linux-clang-debug-ninja",
             "displayName": "Linux Ninja (clang) - Debug",
             "inherits": [
@@ -572,6 +644,26 @@
         {
             "name": "linux-release-h-ninja",
             "configurePreset": "linux-release-h-ninja"
+        },
+        {
+            "name": "linux-arm64-debug-ninja",
+            "configurePreset": "linux-arm64-debug-ninja"
+        },
+        {
+            "name": "linux-arm64-debug-h-ninja",
+            "configurePreset": "linux-arm64-debug-h-ninja"
+        },
+        {
+            "name": "linux-arm64-release-ninja",
+            "configurePreset": "linux-arm64-release-ninja"
+        },
+        {
+            "name": "linux-arm64-relwithdebinfo-ninja",
+            "configurePreset": "linux-arm64-relwithdebinfo-ninja"
+        },
+        {
+            "name": "linux-arm64-release-h-ninja",
+            "configurePreset": "linux-arm64-release-h-ninja"
         },
         {
             "name": "linux-clang-debug-ninja",

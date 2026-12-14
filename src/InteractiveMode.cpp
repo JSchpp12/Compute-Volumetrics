@@ -33,7 +33,8 @@ int InteractiveMode::run(std::unique_ptr<config::AppConfigInfo> cfg)
     engineServices.add(star::service::Service{service::ImageMetricManager{}});
     engineServices.add(
         star::service::Service{star::service::MaterialService{&star::service::MaterialService::RollbackSwap}});
-    engineServices.add(star::service::Service{SimulationControllerService(std::move(cfg->simControllerPath))});
+    engineServices.add(
+        star::service::Service{SimulationControllerService::Make(std::move(cfg->simControllerPath))});
     engineServices.add(star::service::Service{star::skybox::service::SkyboxFileService{cfg->skyboxPath}});
     engineServices.add(star::service::Service{star::terrain::service::TerrainFileService{cfg->terrainDir}});
 
