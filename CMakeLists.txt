@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.26)
 project(compute_volumetrics
 	DESCRIPTION "Rendering application to compute fog"
 	LANGUAGES C CXX
-	VERSION 1.6.15
+	VERSION 1.7.0
 )
 
 option(BUILD_UNIT_TESTS "Build unit tests" OFF)
@@ -172,6 +172,10 @@ set(${PROJECT_NAME}_SOURCES
 	"src/policy/EngineExitOnFlag.cpp"
 	"src/service/detail/image_metric_manager/CopyDeviceToHostMemory.cpp"
 	"src/service/detail/image_metric_manager/CopyCmds.cpp"
+	"src/service/detail/image_metric_manager/DistanceCalculatorException.cpp"
+	"src/service/detail/image_metric_manager/ExponentialDistanceCalculator.cpp"
+	"src/service/detail/image_metric_manager/LinearDistanceCalculator.cpp"
+	"src/service/detail/image_metric_manager/RayDistanceCalculator.cpp"
 	"src/service/detail/image_metric_manager/FileWriteFunction.cpp"
 	"src/service/detail/image_metric_manager/HostVisibleStorage.cpp"
 	"src/service/detail/image_metric_manager/SharedBufferHandle.cpp"
@@ -308,6 +312,12 @@ set(${PROJECT_NAME}_HEADERS
 	"include/service/ImageMetricManager.hpp"
 	"include/service/detail/image_metric_manager/CopyDeviceToHostMemory.hpp"
 	"include/service/detail/image_metric_manager/CopyCmds.hpp"
+	"include/service/detail/image_metric_manager/DistanceCalculationApproach.hpp"
+	"include/service/detail/image_metric_manager/DistanceCalculationResult.hpp"
+	"include/service/detail/image_metric_manager/DistanceCalculatorException.hpp"
+	"include/service/detail/image_metric_manager/ExponentialDistanceCalculator.hpp"
+	"include/service/detail/image_metric_manager/LinearDistanceCalculator.hpp"
+	"include/service/detail/image_metric_manager/RayDistanceCalculator.hpp"
 	"include/service/detail/image_metric_manager/FileWriteFunction.hpp"
 	"include/service/detail/image_metric_manager/HostVisibleStorage.hpp"
 	"include/service/detail/image_metric_manager/SharedBufferHandle.hpp"
@@ -361,17 +371,16 @@ if (WIN32)
 	endif()
 
 else()
-	# add_link_options("-latomic")
 	if (HEADLESS)
 		target_link_libraries(${PROJECT_NAME}_lib
-			PUBLIC 
+			PUBLIC
 				atomic
 		)
 	else()
 		target_link_libraries(${PROJECT_NAME}_lib
-			PUBLIC 
-				starlight_windowing
-				atomic
+		PUBLIC
+			Starlight::windowing
+			atomic
 		)
 	endif()
 endif()

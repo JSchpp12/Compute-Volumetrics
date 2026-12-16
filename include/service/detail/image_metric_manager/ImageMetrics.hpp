@@ -25,7 +25,6 @@ struct ImageMetrics
     FogInfo controlInfo;
     glm::vec3 camPosition;
     glm::vec3 camLookDir;
-    VisibilityDistanceInfo distanceMetrics;
     std::string terrainName;
     std::string volumeName;
     Fog::Type type;
@@ -33,5 +32,6 @@ struct ImageMetrics
     star::terrain::rendering::ElevationType terrainRenderingType;
     ImageFilesInfo imageFilesInfo;
     star::skybox::SkyboxInfo skyboxInfo;
+    VisibilityDistanceInfo distanceMetrics;
 };
 } // namespace service::image_metric_manager
