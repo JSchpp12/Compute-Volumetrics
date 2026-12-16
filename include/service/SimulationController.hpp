@@ -5,6 +5,7 @@
 #include "command/sim_controller/TriggerUpdate.hpp"
 #include "service/detail/simulation_controller/SimulationFactory.hpp"
 #include "service/detail/simulation_controller/SimulationSequence.hpp"
+#include "service/detail/simulation_controller/SkyboxStageFailurePolicy.hpp"
 
 #include <starlight/policy/command/ListenFor.hpp>
 #include <starlight/service/InitParameters.hpp>
@@ -50,9 +51,11 @@ struct InitParameters;
 class SimulationControllerService
 {
   public:
-    /// @brief Builds a service that reads and plays the controller file at `controllerFilePath`.
+    /// @brief Builds a service that reads and plays the controller file at `controllerFilePath`, selecting the
+    /// log-and-continue reaction when a stage's skybox lookup fails. Chosen for interactive runs.
     [[nodiscard]] static SimulationControllerService Make(std::filesystem::path controllerFilePath);
-    /// @brief As above, and sets `doneFlag` once the whole simulation sequence completes.
+    /// @brief As above, and sets `doneFlag` once the whole simulation sequence completes. Chosen for headless
+    /// runs: the reaction to a failed skybox lookup is to abort the trigger.
     [[nodiscard]] static SimulationControllerService Make(std::filesystem::path controllerFilePath,
                                                           std::shared_ptr<bool> doneFlag);
 
@@ -85,16 +88,18 @@ class SimulationControllerService
     static void apply(Volume &volume, star::StarCamera &camera,
                       const service::simulation_controller::SimulationValues &values);
 
-    explicit SimulationControllerService(service::simulation_controller::SimulationFactory factory);
     explicit SimulationControllerService(service::simulation_controller::SimulationFactory factory,
+                                         service::simulation_controller::SkyboxStageFailurePolicySelector policy);
+    explicit SimulationControllerService(service::simulation_controller::SimulationFactory factory,
+                                         service::simulation_controller::SkyboxStageFailurePolicySelector policy,
                                          std::shared_ptr<bool> doneFlag);
 
     service::simulation_controller::SimulationFactory m_factory;
     std::optional<service::simulation_controller::SimulationSequence> m_sequence;
     star::core::CommandBus *m_cmd = nullptr;
     std::shared_ptr<bool> m_doneFlag = nullptr;
-    ListenForTriggerUpdate<SimulationControllerService> m_onTriggerUpdate;
-    ListenForCheckIfDone<SimulationControllerService> m_onListenForDone;
+    service::simulation_controller::SkyboxStageFailurePolicySelector m_skyboxFailurePolicy;
+    ListenForTriggerUpdate<SimulationControllerService> m_onTriggerUpdate;    ListenForCheckIfDone<SimulationControllerService> m_onListenForDone;
     ListenForCameraInfo<SimulationControllerService> m_onGetCameraInfo;
 
     service::simulation_controller::SimulationSequence &sequence();

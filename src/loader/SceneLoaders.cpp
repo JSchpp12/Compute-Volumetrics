@@ -321,9 +321,9 @@ std::shared_ptr<star::StarObject> LoadSkybox(star::core::device::DeviceContext &
     if (skybox.wait.has_value())
         waits.push_back(std::move(*skybox.wait));
 
-    std::vector<star::ReadinessCondition> conditions;
+    star::core::condition::ReadinessCondition conditions;
     if (skybox.condition.has_value())
-        conditions.push_back(std::move(*skybox.condition));
+        conditions = std::move(*skybox.condition);
 
     std::vector<std::unique_ptr<star::IMaterialProvider>> providers;
     providers.push_back(

@@ -8,9 +8,10 @@
 
 #include <starlight/command/material/SetMaterialResource.hpp>
 #include <starlight/core/Exceptions.hpp>
+#include <starlight/core/condition/RegisterTransferWait.hpp>
 #include <starlight/core/device/DeviceContext.hpp>
+#include <starlight/core/helper/readiness_condition/ReadinessConditionHelpers.hpp>
 #include <starlight/core/logging/LoggingFactory.hpp>
-#include <starlight/core/transfer/RegisterTransferWait.hpp>
 #include <starlight/object/StarObject.hpp>
 
 #include <string>
@@ -175,25 +176,46 @@ void SkyboxController::apply(star::core::device::DeviceContext &context, star::s
                         .useGPUSampling()
                         .make();
 
-        std::vector<star::ReadinessCondition> readiness;
+        star::core::condition::ReadinessCondition readiness;
+        star::core::condition::GpuTimelineWait gpuWait;
         if (made.condition.has_value())
-            readiness.push_back(std::move(*made.condition));
+            star::core::AddReadinessConditions(readiness, *made.condition);
         if (made.wait.has_value())
-            readiness.push_back(star::core::transfer::MakeTransferReadinessCondition(context, *made.wait));
+        {
+            const auto transferReadiness = star::core::condition::MakeTransferReadinessCondition(context, *made.wait);
+            star::core::AddReadinessConditions(readiness, transferReadiness);
+            gpuWait = star::core::condition::GpuTimelineWait{.semaphoreRecord = made.wait->semaphoreRecord,
+                                                             .stages = made.wait->stages};
+        }
 
-        // Submitted by named lvalue: the reply is read immediately after the synchronous command dispatch.
         star::command::material::SetMaterialResource setResourceCommand{
             star::command::material::MaterialTarget{.material = materials.front()}, m_passCommandBuffer,
-            star::command::material::set_material_resource::IncomingResource{.handle = made.resource,
-                                                                             .readiness = std::move(readiness)},
+            star::command::material::set_material_resource::IncomingResource{
+                .handle = made.resource, .readiness = std::move(readiness), .gpuWait = std::move(gpuWait)},
             std::move(made.prep)};
         context.getCmdBus().submit(setResourceCommand);
 
         const auto result = setResourceCommand.getReply().get();
         if (!result.has_value())
         {
-            star::core::logging::warning("Skybox swap to '", entry.getDisplayName(),
-                                         "' was rejected: ", result.error().what(), " (", result.error().detail, ")");
+            switch (result.error().reason)
+            {
+            case star::exception::SwapException::Reason::PreparationFailed:
+                star::core::logging::warning("Skybox swap to '", entry.getDisplayName(),
+                                             "' was rejected: resource preparation failed (", result.error().detail,
+                                             ")");
+                break;
+            case star::exception::SwapException::Reason::GpuWaitConditionsInvalid:
+                star::core::logging::warning("Skybox swap to '", entry.getDisplayName(),
+                                             "' was rejected: GPU wait conditions invalid (", result.error().detail,
+                                             ")");
+                break;
+            default:
+                star::core::logging::warning("Skybox swap to '", entry.getDisplayName(),
+                                             "' was rejected: ", result.error().what(), " (", result.error().detail,
+                                             ")");
+                break;
+            }
         }
         else
         {
