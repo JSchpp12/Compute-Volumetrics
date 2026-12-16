@@ -19,7 +19,8 @@ DistanceCalculationResult LinearDistanceCalculator::calculate() const noexcept
     const double farDist = static_cast<double>(this->farDist);
     const double cutoffValue = static_cast<double>(this->cutoffPerceptionPercentage);
 
-    return VisibilityDistanceInfo{.rayMetrics = std::nullopt,
+    return VisibilityDistanceInfo{.cutoffPerceptionPercentage = cutoffPerceptionPercentage,
+                                  .rayMetrics = std::nullopt,
                                   .simpleDistance = nearDist + cutoffValue * (farDist - nearDist)};
 }
 

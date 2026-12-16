@@ -371,17 +371,16 @@ if (WIN32)
 	endif()
 
 else()
-	# add_link_options("-latomic")
 	if (HEADLESS)
 		target_link_libraries(${PROJECT_NAME}_lib
-			PUBLIC 
+			PUBLIC
 				atomic
 		)
 	else()
 		target_link_libraries(${PROJECT_NAME}_lib
-			PUBLIC 
-				starlight_windowing
-				atomic
+		PUBLIC
+			Starlight::windowing
+			atomic
 		)
 	endif()
 endif()

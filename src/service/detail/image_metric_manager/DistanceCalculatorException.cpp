@@ -3,9 +3,9 @@
 namespace service::image_metric_manager
 {
 
-const char *to_error_message(const DistanceCalculatorError &error) noexcept
+const char *DistanceCalculatorException::what() const noexcept
 {
-    switch (error)
+    switch (m_error)
     {
     case DistanceCalculatorError::invalidExponentialDensity:
         return "Exponential fog density must be greater than zero to calculate a visibility distance";
@@ -22,11 +22,6 @@ const char *to_error_message(const DistanceCalculatorError &error) noexcept
     }
 
     return "Unknown distance calculator error";
-}
-
-std::string to_string(const DistanceCalculatorError &error)
-{
-    return to_error_message(error);
 }
 
 } // namespace service::image_metric_manager

@@ -28,7 +28,6 @@ FileWriteFunction::FileWriteFunction(std::shared_ptr<SharedBufferHandle> bufferH
                        .controlInfo = volume.getRenderer().getFogInfo(),
                        .camPosition = camera.getPosition(),
                        .camLookDir = camera.getForwardVector(),
-                       .distanceMetrics = {},
                        .terrainName = std::move(terrainName),
                        .volumeName = std::move(volumeName),
                        .type = volume.getRenderer().getFogType(),
@@ -59,7 +58,7 @@ void FileWriteFunction::write(const std::filesystem::path &path)
     else
     {
         star::core::logging::error("Failed to calculate visibility distance metrics for '", path.string(),
-                                   "': ", to_string(distanceMetrics.error().error()));
+                                   "': ", distanceMetrics.error().what());
     }
 
     {

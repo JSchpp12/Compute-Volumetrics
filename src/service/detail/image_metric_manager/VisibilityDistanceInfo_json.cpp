@@ -1,6 +1,6 @@
 #include "service/detail/image_metric_manager/VisibilityDistanceInfo_json.hpp"
-#include "service/detail/image_metric_manager/VisibilityDistanceInfo.hpp"
 #include "service/detail/image_metric_manager/RayVisibilityMetrics_json.hpp"
+#include "service/detail/image_metric_manager/VisibilityDistanceInfo.hpp"
 
 namespace service::image_metric_manager
 {
@@ -17,6 +17,7 @@ void to_json(nlohmann::json &j, const VisibilityDistanceInfo &v)
     {
         j["simple_distance"] = v.simpleDistance.value();
     }
+    j["cutoff_perception_percentage"] = v.cutoffPerceptionPercentage;
 }
 
 void from_json(const nlohmann::json &j, VisibilityDistanceInfo &v)
@@ -36,7 +37,12 @@ void from_json(const nlohmann::json &j, VisibilityDistanceInfo &v)
 
     if (j.contains("simple_distance"))
     {
-        v.simpleDistance = j["simple_distance"].get<double>();
+        v.simpleDistance = j["simple_distance"];
+    }
+
+    if (j.contains("cutoff_perception_percentage"))
+    {
+        v.cutoffPerceptionPercentage = j["cutoff_perception_percentage"];
     }
 }
 

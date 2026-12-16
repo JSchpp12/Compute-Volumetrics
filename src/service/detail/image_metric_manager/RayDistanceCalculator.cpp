@@ -132,7 +132,8 @@ DistanceCalculationResult RayDistanceCalculator::calculate() const noexcept
         return std::unexpected(DistanceCalculatorException{DistanceCalculatorError::unmappedRayDistanceData});
     }
 
-    return VisibilityDistanceInfo{.rayMetrics =
+    return VisibilityDistanceInfo{.cutoffPerceptionPercentage = 0.95f,
+                                  .rayMetrics =
                                       CalcVisDistanceFromMappedData(distances, distanceCount, validMask, maskCount),
                                   .simpleDistance = std::nullopt};
 }

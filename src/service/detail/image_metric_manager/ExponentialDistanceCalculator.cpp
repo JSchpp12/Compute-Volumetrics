@@ -18,7 +18,9 @@ DistanceCalculationResult ExponentialDistanceCalculator::calculate() const noexc
     const double density = static_cast<double>(this->density);
     const double cutoffValue = static_cast<double>(this->cutoffPerceptionPercentage);
 
-    return VisibilityDistanceInfo{.rayMetrics = std::nullopt, .simpleDistance = -std::log(1.0 - cutoffValue) / density};
+    return VisibilityDistanceInfo{.cutoffPerceptionPercentage = this->cutoffPerceptionPercentage,
+                                  .rayMetrics = std::nullopt,
+                                  .simpleDistance = -std::log(1.0 - cutoffValue) / density};
 }
 
 } // namespace service::image_metric_manager
