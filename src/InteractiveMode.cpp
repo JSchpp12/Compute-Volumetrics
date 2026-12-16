@@ -32,7 +32,7 @@ int InteractiveMode::run(std::unique_ptr<config::AppConfigInfo> cfg)
     star::windowing::EngineServicesFactory::addDefaultServices(engineServices, winContext);
     engineServices.add(star::service::Service{service::ImageMetricManager{}});
     engineServices.add(
-        star::service::Service{star::service::MaterialService{&star::service::MaterialService::RollbackSwap}});
+        star::service::Service{star::service::MaterialService{star::service::MaterialService::FailureMode::Rollback}});
     engineServices.add(star::service::Service{SimulationControllerService::Make(std::move(cfg->simControllerPath))});
     engineServices.add(star::service::Service{star::skybox::service::SkyboxFileService{}});
     engineServices.add(star::service::Service{star::terrain::service::TerrainFileService{cfg->terrainDir}});

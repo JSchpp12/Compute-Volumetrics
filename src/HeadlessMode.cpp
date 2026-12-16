@@ -39,7 +39,7 @@ int HeadlessMode::run(std::unique_ptr<config::AppConfigInfo> cfg)
     auto engineServices = star::service::EngineServicesFactory::createDefault(true);
     engineServices.add(star::service::Service{service::ImageMetricManager{}});
     engineServices.add(
-        star::service::Service{star::service::MaterialService{&star::service::MaterialService::TerminateSwap}});
+        star::service::Service{star::service::MaterialService{star::service::MaterialService::FailureMode::Terminate}});
     engineServices.add(
         star::service::Service{SimulationControllerService::Make(cfg->simControllerPath, controllerSequenceDone)});
     engineServices.add(star::service::Service{star::skybox::service::SkyboxFileService{}});

@@ -221,7 +221,7 @@ class VolumeRenderPhase : public star::core::renderer::RenderPhase
     vk::Device m_device{VK_NULL_HANDLE};
 
     vk::Semaphore submitBuffer(star::StarCommandBuffer &buffer, const star::common::FrameTracker &frameTracker,
-                               std::vector<vk::Semaphore> *previousCommandBufferSemaphores,
+                               vk::Semaphore previousCommandBufferSemaphore,
                                std::span<const star::StarCommandBuffer::Data> dataWaits, star::StarQueue &queue);
 
     void recordCommands(vk::CommandBuffer &commandBuffer, const star::common::FrameTracker &frameTracker,

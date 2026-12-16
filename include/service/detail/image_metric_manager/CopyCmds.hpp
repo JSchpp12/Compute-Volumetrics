@@ -65,7 +65,7 @@ class CopyCmds
                     const star::StarBuffers::Buffer &src, const star::StarBuffers::Buffer &dst) const;
 
     vk::Semaphore submitBuffer(star::StarCommandBuffer &buffer, const star::common::FrameTracker &frameTracker,
-                               std::vector<vk::Semaphore> *previousCommandBufferSemaphores,
+                               vk::Semaphore previousCommandBufferSemaphore,
                                std::span<const star::StarCommandBuffer::Data> dataWaits);
 
     star::StarQueue *getTransferQueue(star::common::EventBus &eb, star::core::device::manager::Queue &qm) const;

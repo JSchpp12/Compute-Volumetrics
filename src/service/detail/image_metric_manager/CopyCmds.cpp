@@ -101,9 +101,9 @@ star::Handle CopyCmds::registerWithManager(star::core::device::StarDevice &devic
                       .recordOnce = false,
                       .overrideBufferSubmissionCallback =
                           [this](star::StarCommandBuffer &buffer, const star::common::FrameTracker &ft,
-                                 std::vector<vk::Semaphore> *previousCommandBufferSemaphores,
+                                 vk::Semaphore previousCommandBufferSemaphore,
                                  std::span<const star::StarCommandBuffer::Data> dataWaits, star::StarQueue &) {
-                              return submitBuffer(buffer, ft, previousCommandBufferSemaphores, dataWaits);
+                              return submitBuffer(buffer, ft, previousCommandBufferSemaphore, dataWaits);
                           }});
 
     const auto type = cmdBus.registerCommandType(star::command_order::declare_pass::GetDeclarePassCommandTypeName());
@@ -124,7 +124,7 @@ star::Handle CopyCmds::registerWithManager(star::core::device::StarDevice &devic
 }
 
 vk::Semaphore CopyCmds::submitBuffer(star::StarCommandBuffer &buffer, const star::common::FrameTracker &frameTracker,
-                                     std::vector<vk::Semaphore> *previousCommandBufferSemaphores,
+                                     vk::Semaphore previousCommandBufferSemaphore,
                                      std::span<const star::StarCommandBuffer::Data> dataWaits)
 {
     assert(m_targetTransferQueue != nullptr);
