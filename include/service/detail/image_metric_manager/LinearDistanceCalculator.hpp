@@ -14,11 +14,11 @@ struct LinearDistanceCalculator
     {
     }
 
-    // distance from the camera at which fog begins -- fogAmount = 0.0
+    /// @brief Distance from the camera at which fog begins -- fogAmount = 0.0
     float nearDist{0.0f};
-    // distance from the camera at which fog is complete -- fogAmount = 1.0
+    /// @brief Distance from the camera at which fog is complete -- fogAmount = 1.0
     float farDist{0.0f};
-    // portion of scene contrast that must be lost to fog for a pixel to be considered "not visible"
+    /// @brief Portion of scene contrast that must be lost to fog for a pixel to be considered "not visible"
     float cutoffPerceptionPercentage{0.95f};
 
     DistanceCalculationResult calculate() const noexcept;

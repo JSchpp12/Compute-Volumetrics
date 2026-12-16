@@ -8,8 +8,8 @@
 namespace service::image_metric_manager
 {
 
-/// Computes per-ray visibility distance statistics from the ray distance data
-/// gathered by the marched fog renderer(s).
+/// @brief Computes per-ray visibility distance statistics from the ray distance data gathered by the marched fog
+/// renderer(s).
 class RayDistanceCalculator
 {
   public:
@@ -18,6 +18,7 @@ class RayDistanceCalculator
     DistanceCalculationResult calculate() const noexcept;
 
   private:
+    /// @brief Handle to the shared buffer holding the ray distance data gathered by the marched fog renderer(s).
     std::shared_ptr<SharedBufferHandle> m_bufferHandle;
 };
 } // namespace service::image_metric_manager
