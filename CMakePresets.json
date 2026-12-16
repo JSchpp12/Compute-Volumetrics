@@ -206,10 +206,7 @@
                 "HEADLESS": "OFF",
                 "VCPKG_MANIFEST_FEATURES": "windowed;tests",
                 "BUILD_UNIT_TESTS": "ON",
-                "CMAKE_C_FLAGS": "-fsanitize=undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -g",
-                "CMAKE_CXX_FLAGS": "-fsanitize=undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -g",
-                "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=undefined",
-                "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=undefined"
+                "STAR_ENABLE_UBSAN": "ON"
             }
         },
         {
@@ -220,10 +217,7 @@
                 "HEADLESS": "ON",
                 "VCPKG_MANIFEST_FEATURES": "tests",
                 "BUILD_UNIT_TESTS": "ON",
-                "CMAKE_C_FLAGS": "-fsanitize=undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -g",
-                "CMAKE_CXX_FLAGS": "-fsanitize=undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -g",
-                "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=undefined",
-                "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=undefined"
+                "STAR_ENABLE_UBSAN": "ON"
             }
         },
         {
@@ -234,10 +228,11 @@
                 "HEADLESS": "OFF",
                 "VCPKG_MANIFEST_FEATURES": "windowed;tests",
                 "BUILD_UNIT_TESTS": "ON",
-                "CMAKE_C_FLAGS": "-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -g",
-                "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -g",
-                "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address,undefined",
-                "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=address,undefined"
+                "CMAKE_C_FLAGS": "-fsanitize=address -fno-omit-frame-pointer",
+                "CMAKE_CXX_FLAGS": "-fsanitize=address -fno-omit-frame-pointer",
+                "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address",
+                "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=address",
+                "STAR_ENABLE_UBSAN": "ON"
             }
         },
         {
@@ -248,10 +243,11 @@
                 "HEADLESS": "ON",
                 "VCPKG_MANIFEST_FEATURES": "tests",
                 "BUILD_UNIT_TESTS": "ON",
-                "CMAKE_C_FLAGS": "-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -g",
-                "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -g",
-                "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address,undefined",
-                "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=address,undefined"
+                "CMAKE_C_FLAGS": "-fsanitize=address -fno-omit-frame-pointer",
+                "CMAKE_CXX_FLAGS": "-fsanitize=address -fno-omit-frame-pointer",
+                "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address",
+                "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=address",
+                "STAR_ENABLE_UBSAN": "ON"
             }
         },
         {
