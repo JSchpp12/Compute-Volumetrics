@@ -3,7 +3,6 @@
 #include "FogType.hpp"
 #include "renderer/volume/ContainerRenderResourceData.hpp"
 
-#include <starlight/core/device/DeviceContext.hpp>
 #include <starlight/wrappers/graphics/StarShaderInfo.hpp>
 
 #include <star_common/Handle.hpp>
@@ -13,6 +12,11 @@
 #include <array>
 #include <glm/glm.hpp>
 #include <memory>
+
+namespace star::core::device
+{
+class DeviceContext;
+}
 
 class VisibilityDistanceCompute
 {

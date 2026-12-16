@@ -3,6 +3,7 @@
 #include "renderer/distance/CreatePipelines.hpp"
 
 #include <starlight/common/ConfigFile.hpp>
+#include <starlight/core/device/DeviceContext.hpp>
 #include <starlight/core/waiter/one_shot/CreateDescriptorsOnEventPolicy.hpp>
 #include <starlight/event/EnginePhaseComplete.hpp>
 
