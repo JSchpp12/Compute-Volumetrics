@@ -364,16 +364,16 @@ std::optional<star::core::device::manager::ManagerCommandBuffer::BufferSubmissio
 {
     star::core::device::manager::ManagerCommandBuffer::BufferSubmissionOverride overrideFn =
         [this](star::StarCommandBuffer &buffer, const star::common::FrameTracker &ft,
-               std::vector<vk::Semaphore> *previousCommandBufferSemaphores,
+               vk::Semaphore previousCommandBufferSemaphore,
                std::span<const star::StarCommandBuffer::Data> dataWaits, star::StarQueue &queue) {
-            return submitBuffer(buffer, ft, previousCommandBufferSemaphores, dataWaits, queue);
+            return submitBuffer(buffer, ft, previousCommandBufferSemaphore, dataWaits, queue);
         };
     return overrideFn;
 }
 
 vk::Semaphore VolumeRenderPhase::submitBuffer(star::StarCommandBuffer &buffer,
                                               const star::common::FrameTracker &frameTracker,
-                                              std::vector<vk::Semaphore> *previousCommandBufferSemaphores,
+                                              vk::Semaphore previousCommandBufferSemaphore,
                                               std::span<const star::StarCommandBuffer::Data> dataWaits,
                                               star::StarQueue &queue)
 {
