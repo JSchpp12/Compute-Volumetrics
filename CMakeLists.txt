@@ -3,17 +3,24 @@ cmake_minimum_required(VERSION 3.26)
 project(compute_volumetrics
 	DESCRIPTION "Rendering application to compute fog"
 	LANGUAGES C CXX
-	VERSION 1.6.14
+	VERSION 1.6.15
 )
 
 option(BUILD_UNIT_TESTS "Build unit tests" OFF)
 option(STAR_ENABLE_UBSAN "Enable UBSan" OFF)
 option(STAR_ENABLE_WARNINGS "Enable Warnings" OFF)
+
+
 if (STAR_ENABLE_UBSAN)
-	message("STAR - Enable UBSAN")
-	if (CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
-		add_compile_options(-fsanitize=undefined -fno-omit-frame-pointer)
-		add_link_options(-fsanitize=undefined -lubsan)
+	if (NOT _star_ubsan_applied
+			AND CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU"
+			AND NOT CMAKE_CXX_SIMULATE_ID STREQUAL "MSVC")
+		message("STAR - Enable UBSAN")
+		add_compile_options(-fsanitize=undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
+		add_link_options(-fsanitize=undefined)
+		set(_star_ubsan_applied TRUE)
+	elseif(NOT _star_ubsan_applied)
+		message(STATUS "STAR - UBSan unavailable for ${CMAKE_CXX_COMPILER_ID} on this toolchain; skipping")
 	endif()
 endif()
 
@@ -72,6 +79,11 @@ if (MSVC AND CMAKE_GENERATOR MATCHES "Visual Studio")
 endif()
 
 add_subdirectory("extern/Starlight-Common")
+# starlight owns the tests for its own structures (star:: namespaces). Tie its
+# test target to the app's unit-test switch so BUILD_UNIT_TESTS builds both.
+if (BUILD_UNIT_TESTS)
+	set(STARLIGHT_BUILD_TESTS ON)
+endif()
 add_subdirectory("extern/starlight")
 add_subdirectory("extern/Starlight-Terrain")
 add_subdirectory("extern/Starlight-Skybox")
@@ -81,6 +93,7 @@ if (NOT HEADLESS)
 endif()
 
 star_enable_warnings(starlight)
+star_enable_warnings(starlight_tests)
 star_enable_warnings(starlight_terrain)
 star_enable_warnings(starlight_windowing)
 star_enable_warnings(starlight_skybox)
@@ -291,6 +304,7 @@ set(${PROJECT_NAME}_HEADERS
 	"include/service/detail/simulation_controller/SimulationSteps.hpp"
 	"include/service/detail/simulation_controller/SimulationBounds.hpp"
 	"include/service/detail/simulation_controller/Writer.hpp"
+	"include/service/detail/simulation_controller/SkyboxStageFailurePolicy.hpp"
 	"include/service/detail/simulation_controller/FogEnabler.hpp"
 	"include/service/detail/simulation_controller/FogEnabler_json.hpp"
 	"include/service/ImageMetricManager.hpp"

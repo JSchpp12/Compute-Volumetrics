@@ -7,41 +7,47 @@
 #include "util/FieldOfView.hpp"
 
 #include <star_skybox/command/GetSkyboxRegistration.hpp>
-#include <starlight/core/logging/LoggingFactory.hpp>
 #include <starlight/service/InitParameters.hpp>
 #include <starlight/virtual/StarCamera.hpp>
 
 #include <cassert>
 #include <utility>
+#include <variant>
 
 SimulationControllerService SimulationControllerService::Make(std::filesystem::path controllerFilePath)
 {
-    return SimulationControllerService{
-        service::simulation_controller::SimulationFactory{std::move(controllerFilePath)}};
+    return SimulationControllerService{service::simulation_controller::SimulationFactory{std::move(controllerFilePath)},
+                                       service::simulation_controller::LoggingSkyboxStageFailurePolicy{}};
 }
 
 SimulationControllerService SimulationControllerService::Make(std::filesystem::path controllerFilePath,
                                                               std::shared_ptr<bool> doneFlag)
 {
     return SimulationControllerService{service::simulation_controller::SimulationFactory{std::move(controllerFilePath)},
+                                       service::simulation_controller::ThrowingSkyboxStageFailurePolicy{},
                                        std::move(doneFlag)};
 }
 
-SimulationControllerService::SimulationControllerService(service::simulation_controller::SimulationFactory factory)
-    : m_factory(std::move(factory)), m_onTriggerUpdate(*this), m_onListenForDone(*this), m_onGetCameraInfo(*this)
+SimulationControllerService::SimulationControllerService(
+    service::simulation_controller::SimulationFactory factory,
+    service::simulation_controller::SkyboxStageFailurePolicySelector policy)
+    : m_factory(std::move(factory)), m_onTriggerUpdate(*this), m_onListenForDone(*this), m_onGetCameraInfo(*this),
+      m_skyboxFailurePolicy(std::move(policy))
 {
 }
 
-SimulationControllerService::SimulationControllerService(service::simulation_controller::SimulationFactory factory,
-                                                         std::shared_ptr<bool> doneFlag)
+SimulationControllerService::SimulationControllerService(
+    service::simulation_controller::SimulationFactory factory,
+    service::simulation_controller::SkyboxStageFailurePolicySelector policy, std::shared_ptr<bool> doneFlag)
     : m_factory(std::move(factory)), m_onTriggerUpdate(*this), m_onListenForDone(*this), m_onGetCameraInfo(*this),
-      m_doneFlag(std::move(doneFlag))
+      m_doneFlag(std::move(doneFlag)), m_skyboxFailurePolicy(std::move(policy))
 {
 }
 
 SimulationControllerService::SimulationControllerService(SimulationControllerService &&other)
     : m_factory(std::move(other.m_factory)), m_sequence(std::move(other.m_sequence)), m_cmd(other.m_cmd),
-      m_doneFlag(other.m_doneFlag), m_onTriggerUpdate(*this), m_onListenForDone(*this), m_onGetCameraInfo(*this)
+      m_doneFlag(other.m_doneFlag), m_skyboxFailurePolicy(std::move(other.m_skyboxFailurePolicy)),
+      m_onTriggerUpdate(*this), m_onListenForDone(*this), m_onGetCameraInfo(*this)
 {
     if (m_cmd != nullptr)
     {
@@ -58,6 +64,7 @@ SimulationControllerService &SimulationControllerService::operator=(SimulationCo
         m_sequence = std::move(other.m_sequence);
         m_cmd = other.m_cmd;
         m_doneFlag = other.m_doneFlag;
+        m_skyboxFailurePolicy = std::move(other.m_skyboxFailurePolicy);
 
         if (m_cmd != nullptr)
         {
@@ -96,22 +103,23 @@ void SimulationControllerService::onTriggerUpdate(sim_controller::TriggerUpdate 
 
     apply(cmd.volume, cmd.camera, result.values);
 
-    if (result.stageStarted && result.skybox)
+    if (result.stageStarted && result.skybox.has_value())
     {
         // One-time resolution per stage start: the command bus maps the run's skybox display
         // name to its library handle; the app-owned controller only ever sees handles.
         assert(m_cmd != nullptr && "Command bus should have been registered during setInitParameters");
-        star::skybox::command::GetSkyboxRegistration lookup{star::skybox::command::ByDisplayName{*result.skybox}};
+        star::skybox::command::GetSkyboxRegistration lookup{
+            star::skybox::command::ByDisplayName{result.skybox.value()}};
         m_cmd->submit(lookup);
         const auto &registrations = lookup.getReply();
         if (!registrations)
         {
-            star::core::logging::warning("Skybox swap for stage '", *result.skybox,
-                                         "' failed: ", registrations.error().what());
+            std::visit([&](auto &policy) { policy.onLookupError(*result.skybox, registrations.error().what()); },
+                       m_skyboxFailurePolicy);
         }
         else if (registrations.empty())
         {
-            star::core::logging::warning("Skybox swap for stage '", *result.skybox, "' failed: no matching skybox");
+            std::visit([&](auto &policy) { policy.onNoMatch(*result.skybox); }, m_skyboxFailurePolicy);
         }
         else
         {

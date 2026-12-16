@@ -7,8 +7,8 @@
 #include <starlight/core/device/managers/Buffer.hpp>
 #include <starlight/core/device/managers/Image.hpp>
 #include <starlight/core/device/managers/Pipeline.hpp>
+#include <starlight/core/helper/render_phase/RenderPhaseHelpers.hpp>
 #include <starlight/core/logging/LoggingFactory.hpp>
-#include <starlight/core/transfer/RegisterTransferWait.hpp>
 #include <starlight/maker/buffer/MakeBuffer.hpp>
 
 #include <cassert>
@@ -364,16 +364,16 @@ std::optional<star::core::device::manager::ManagerCommandBuffer::BufferSubmissio
 {
     star::core::device::manager::ManagerCommandBuffer::BufferSubmissionOverride overrideFn =
         [this](star::StarCommandBuffer &buffer, const star::common::FrameTracker &ft,
-               std::vector<vk::Semaphore> *previousCommandBufferSemaphores,
+               vk::Semaphore previousCommandBufferSemaphore,
                std::span<const star::StarCommandBuffer::Data> dataWaits, star::StarQueue &queue) {
-            return submitBuffer(buffer, ft, previousCommandBufferSemaphores, dataWaits, queue);
+            return submitBuffer(buffer, ft, previousCommandBufferSemaphore, dataWaits, queue);
         };
     return overrideFn;
 }
 
 vk::Semaphore VolumeRenderPhase::submitBuffer(star::StarCommandBuffer &buffer,
                                               const star::common::FrameTracker &frameTracker,
-                                              std::vector<vk::Semaphore> *previousCommandBufferSemaphores,
+                                              vk::Semaphore previousCommandBufferSemaphore,
                                               std::span<const star::StarCommandBuffer::Data> dataWaits,
                                               star::StarQueue &queue)
 {
@@ -510,12 +510,8 @@ void VolumeRenderPhase::updateDependentData(star::core::device::DeviceContext &c
         }
 
         auto fogResult = m_volumeFrameData->frameUpdate(context, transferWaitOnLastCompute);
-        for (const auto &w : fogResult.waits)
-        {
-            star::core::transfer::RegisterTransferWait(context, m_commandBuffer, w.transferTargetResource, w.record,
-                                                       w.waitStage);
-            m_renderingContext.addBufferToRenderingContext(context, w.transferTargetResource);
-        }
+        star::core::RegisterPendingTransferWaits(context, m_commandBuffer, fogResult.waits, m_renderingContext,
+                                                 "VolumeRenderPhase");
     }
 
     if (m_frameData->getController(m_cameraRole)

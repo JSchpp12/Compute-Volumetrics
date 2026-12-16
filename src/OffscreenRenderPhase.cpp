@@ -2,8 +2,8 @@
 
 #include "Allocator.hpp"
 
+#include <starlight/core/helper/render_phase/RenderPhaseHelpers.hpp>
 #include <starlight/core/renderer/RenderPhaseHelpers.hpp>
-#include <starlight/core/transfer/RegisterTransferWait.hpp>
 
 OffscreenRenderPhase::OffscreenRenderPhase(const star::core::CommandBus &cmdBus, vk::Device device)
     : m_device(device), m_cmdBus(&cmdBus)
@@ -132,12 +132,8 @@ void OffscreenRenderPhase::updateDependentData(star::core::device::DeviceContext
     auto priorSync = star::core::renderer::GetNeighborConsumerSyncInfo(context.getCmdBus(), m_commandBuffer);
 
     auto result = m_frameData->frameUpdate(context, priorSync);
-    for (const auto &w : result.waits)
-    {
-        star::core::transfer::RegisterTransferWait(context, m_commandBuffer, w.transferTargetResource, w.record,
-                                                   w.waitStage);
-        m_renderingContext.addBufferToRenderingContext(context, w.transferTargetResource);
-    }
+    star::core::RegisterPendingTransferWaits(context, m_commandBuffer, result.waits, m_renderingContext,
+                                             "OffscreenRenderPhase");
 }
 
 void OffscreenRenderPhase::recordCommandBuffer(star::StarCommandBuffer &commandBuffer,
