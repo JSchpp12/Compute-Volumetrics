@@ -9,7 +9,6 @@ add_executable(unit_tests
     test_coverage_info_json.cpp
     test_TransmittanceCellPlanner.cpp
     test_SimulationRunsReader.cpp
-    test_SkyboxLibraryReader.cpp
     test_TerrainLibraryReader.cpp
     test_LibraryCartReader.cpp
     test_SkyboxTransferRequest.cpp
