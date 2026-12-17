@@ -62,7 +62,7 @@ std::future<service::simulation_controller::SimulationRuns> RunReader(const fs::
 {
     const auto volumesDirectory = filePath.parent_path() / "volumes";
     fs::create_directories(volumesDirectory / "demo_1");
-    WriteFile(volumesDirectory / "demo_1" / "data.vdb");
+    WriteFile(volumesDirectory / "demo_1" / "data.vdb", "");
 
     service::simulation_controller::SimulationRunsReader reader{volumesDirectory};
     auto future = reader.getFuture();
