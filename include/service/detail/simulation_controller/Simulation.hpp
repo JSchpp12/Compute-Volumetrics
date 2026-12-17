@@ -27,6 +27,8 @@ class Simulation
     std::optional<CameraSweepInfo> getCameraInfo() const noexcept;
     /// @brief Display name of the skybox this run is scoped to.
     [[nodiscard]] const std::string &getSelectedSkybox() const noexcept;
+    /// @brief Resolved display name and source path of the volume selected for this run.
+    [[nodiscard]] const sim_controller::SelectedVolumeInfo &getSelectedVolume() const noexcept;
 
   private:
     struct ProgressTrackingInfo

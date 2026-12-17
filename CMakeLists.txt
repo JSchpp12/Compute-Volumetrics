@@ -280,6 +280,8 @@ set(${PROJECT_NAME}_HEADERS
 	"include/command/sim_controller/CheckIfDone.hpp"
 	"include/command/sim_controller/GetSimulationFocusAreaCoverage.hpp"
 	"include/command/sim_controller/GetSimulationCameraInfo.hpp"
+	"include/command/sim_controller/GetSelectedVolume.hpp"
+	"include/structs/SelectedVolumeInfo.hpp"
 	"include/service/SimulationController.hpp"
 	"include/service/detail/simulation_controller/camera_controller/Circle.hpp"
 	"include/service/detail/simulation_controller/camera_controller/Circle_json.hpp"

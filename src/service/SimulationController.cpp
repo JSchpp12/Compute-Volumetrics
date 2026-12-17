@@ -11,6 +11,9 @@
 #include <starlight/virtual/StarCamera.hpp>
 
 #include <cassert>
+#include <exception>
+#include <optional>
+#include <string>
 #include <utility>
 #include <variant>
 
@@ -32,7 +35,7 @@ SimulationControllerService::SimulationControllerService(
     service::simulation_controller::SimulationFactory factory,
     service::simulation_controller::SkyboxStageFailurePolicySelector policy)
     : m_factory(std::move(factory)), m_onTriggerUpdate(*this), m_onListenForDone(*this), m_onGetCameraInfo(*this),
-      m_skyboxFailurePolicy(std::move(policy))
+      m_onGetSelectedVolume(*this), m_skyboxFailurePolicy(std::move(policy))
 {
 }
 
@@ -40,14 +43,14 @@ SimulationControllerService::SimulationControllerService(
     service::simulation_controller::SimulationFactory factory,
     service::simulation_controller::SkyboxStageFailurePolicySelector policy, std::shared_ptr<bool> doneFlag)
     : m_factory(std::move(factory)), m_onTriggerUpdate(*this), m_onListenForDone(*this), m_onGetCameraInfo(*this),
-      m_doneFlag(std::move(doneFlag)), m_skyboxFailurePolicy(std::move(policy))
+      m_onGetSelectedVolume(*this), m_doneFlag(std::move(doneFlag)), m_skyboxFailurePolicy(std::move(policy))
 {
 }
 
 SimulationControllerService::SimulationControllerService(SimulationControllerService &&other)
     : m_factory(std::move(other.m_factory)), m_sequence(std::move(other.m_sequence)), m_cmd(other.m_cmd),
       m_doneFlag(other.m_doneFlag), m_skyboxFailurePolicy(std::move(other.m_skyboxFailurePolicy)),
-      m_onTriggerUpdate(*this), m_onListenForDone(*this), m_onGetCameraInfo(*this)
+      m_onTriggerUpdate(*this), m_onListenForDone(*this), m_onGetCameraInfo(*this), m_onGetSelectedVolume(*this)
 {
     if (m_cmd != nullptr)
     {
@@ -81,6 +84,7 @@ void SimulationControllerService::initListeners(star::core::CommandBus &cmdBus)
     m_onTriggerUpdate.init(cmdBus);
     m_onListenForDone.init(cmdBus);
     m_onGetCameraInfo.init(cmdBus);
+    m_onGetSelectedVolume.init(cmdBus);
 }
 
 void SimulationControllerService::cleanupListeners(star::core::CommandBus &cmdBus)
@@ -88,6 +92,7 @@ void SimulationControllerService::cleanupListeners(star::core::CommandBus &cmdBu
     m_onTriggerUpdate.cleanup(cmdBus);
     m_onListenForDone.cleanup(cmdBus);
     m_onGetCameraInfo.cleanup(cmdBus);
+    m_onGetSelectedVolume.cleanup(cmdBus);
 }
 
 service::simulation_controller::SimulationSequence &SimulationControllerService::sequence()
@@ -220,6 +225,32 @@ void SimulationControllerService::onCheckIfDone(sim_controller::CheckIfDone &cmd
 void SimulationControllerService::onGetSimulationCameraInfo(sim_controller::GetSimulationCameraInfo &cmd)
 {
     cmd.getReply().set(sequence().getCameraInfo());
+}
+
+void SimulationControllerService::onGetSelectedVolume(sim_controller::GetSelectedVolume &cmd)
+{
+    const auto fail = [&cmd](std::string message) {
+        cmd.getReply().set(sim_controller::SelectedVolumeResult{std::unexpect, std::move(message)});
+    };
+
+    if (!m_sequence.has_value())
+    {
+        fail("Simulation controller sequence was not initialized");
+        return;
+    }
+
+    try
+    {
+        cmd.getReply().set(sim_controller::SelectedVolumeResult{sequence().getSelectedVolume()});
+    }
+    catch (const std::exception &e)
+    {
+        fail(e.what());
+    }
+    catch (...)
+    {
+        fail("Unknown error resolving the simulation controller volume");
+    }
 }
 
 bool SimulationControllerService::isDone() const

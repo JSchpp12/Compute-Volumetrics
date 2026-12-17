@@ -16,8 +16,6 @@ std::string GetSimControllerFilePath(int argc, char **argv);
 
 std::string GetConfigFilePath(int argc, char **argv);
 
-std::string GetVolumeDirPath(int argc, char **argv);
-
 std::optional<int> TryGetDeviceIndexOverride(int argc, char **argv);
 
 std::optional<std::string> TryGetAppConfigFilePath(int argc, char **argv);

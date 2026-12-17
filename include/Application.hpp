@@ -37,8 +37,7 @@ class Application : public star::StarApplication
         bool enableTransmittanceMapDebug, bool aggressiveTerrainTextureLoading, bool forceFlatTerrains,
         bool enableTerrainFilteringToSimulationBounds, const star::StarCamera &camera)>;
 
-    Application(LoaderFn objectLoader, std::string terrainPath, std::string volumeName,
-                VolumeRenderingOptions volumeOptions);
+    Application(LoaderFn objectLoader, std::string terrainPath, VolumeRenderingOptions volumeOptions);
     virtual ~Application() = default;
 
     virtual void init() override
@@ -63,7 +62,6 @@ class Application : public star::StarApplication
     std::unique_ptr<star::skybox::SkyboxContext> m_skyboxContext;
     std::filesystem::path m_imageOutputDir;
     std::string m_terrainDir;
-    std::string m_volumeName;
     std::vector<star::Handle> m_screenshotRegistrations;
     std::optional<DebugCubeInfo> m_debugCubeInfo{std::nullopt};
     /// Transmittance map debug visualization; present only when the scene provides one. Owns the

@@ -1,4 +1,4 @@
-#include "Application.hpp"
+﻿#include "Application.hpp"
 
 #include "DeclareDependentPasses.hpp"
 #include "OffscreenRenderPhase.hpp"
@@ -7,6 +7,7 @@
 #include "command/image_metrics/RegisterVolumeRecordInfo.hpp"
 #include "command/image_metrics/TriggerCapture.hpp"
 #include "command/sim_controller/CheckIfDone.hpp"
+#include "command/sim_controller/GetSelectedVolume.hpp"
 #include "renderer/finalization/HeadlessPhaseProvider.hpp"
 #include "util/Distance.hpp"
 
@@ -26,48 +27,12 @@
 #include <starlight/primitive/CubeObject.hpp>
 #include <starlight/virtual/StarCamera.hpp>
 
-#include "util/VolumePath.hpp"
-
 #include <star_common/helper/StringHelpers.hpp>
-
-#include <star_volume/command/GetVDBRegistration.hpp>
 
 #include <string>
 #include <utility>
 
 using namespace star;
-
-static std::pair<std::string, std::string> ResolveVolumeRegistration(star::core::CommandBus &bus,
-                                                                     const std::string &volumeName)
-{
-    const auto entryPaths = [&volumeName](const star::volume::command::VDBRegistration &entry) {
-        if (!entry.error.empty())
-            STAR_THROW("Failed to resolve volume '" + volumeName + "': " + entry.error);
-        return std::make_pair(entry.getDisplayName(), entry.getSourceFilePath().string());
-    };
-
-    {
-        star::volume::command::GetVDBRegistration lookup{star::volume::command::ByDisplayName{volumeName}};
-        bus.submit(lookup);
-        const auto &reply = lookup.getReply();
-        if (!reply)
-            STAR_THROW("Failed to resolve volume '" + volumeName + "': " + std::string{reply.error().what()});
-        if (!reply.empty())
-            return entryPaths(reply.front());
-    }
-
-    {
-        star::volume::command::GetVDBRegistration lookup{
-            star::volume::command::ByVolumePath{std::filesystem::path{volumeName}}};
-        bus.submit(lookup);
-        const auto &reply = lookup.getReply();
-        if (!reply)
-            STAR_THROW("Failed to resolve volume '" + volumeName + "': " + std::string{reply.error().what()});
-        if (reply.empty())
-            STAR_THROW("Failed to resolve volume '" + volumeName + "': unknown volume library entry");
-        return entryPaths(reply.front());
-    }
-}
 
 static void TriggerSubmissionOfTerrainDraw(star::core::device::manager::ManagerCommandBuffer &mgrCmdBuff,
                                            const star::core::CommandBus &cmdBus, const star::common::FrameTracker &ft,
@@ -185,11 +150,9 @@ std::vector<std::shared_ptr<star::StarObject>> Application::parseSceneObjects(
     return objects;
 }
 
-Application::Application(LoaderFn objectLoader, std::string terrainPath, std::string volumeName,
-                         VolumeRenderingOptions volumeOptions)
-    : m_loaderFn(std::move(objectLoader)), m_terrainDir(std::move(terrainPath)), m_volumeName(std::move(volumeName)),
-      m_screenshotRegistrations(), m_debugCubeInfo(), m_mainScene(nullptr), m_volume(), m_mainLight(),
-      m_volumeOptions(volumeOptions)
+Application::Application(LoaderFn objectLoader, std::string terrainPath, VolumeRenderingOptions volumeOptions)
+    : m_loaderFn(std::move(objectLoader)), m_terrainDir(std::move(terrainPath)), m_screenshotRegistrations(),
+      m_debugCubeInfo(), m_mainScene(nullptr), m_volume(), m_mainLight(), m_volumeOptions(volumeOptions)
 {
 }
 
@@ -248,11 +211,16 @@ std::shared_ptr<star::StarScene> Application::loadScene(star::core::device::Devi
             static_cast<const size_t &>(context.frameTracker().getSetup().getNumFramesInFlight());
 
         {
-            // The volume NAME stays the user-provided identity string (unique
-            // name, metrics); the library registration resolves the source file.
-            const auto resolvedVolume = ResolveVolumeRegistration(context.getCmdBus(), m_volumeName);
-            const std::string volumeDisplayName = resolvedVolume.first;
-            const std::string volumeSourceFilePath = resolvedVolume.second;
+            // The simulation controller selects the volume; its library registration
+            // resolves the canonical display name and source file.
+            sim_controller::GetSelectedVolume selectedVolumeCmd;
+            context.getCmdBus().submit(selectedVolumeCmd);
+            const auto selectedVolumeResult = selectedVolumeCmd.getReply().get();
+            if (!selectedVolumeResult)
+                STAR_THROW(selectedVolumeResult.error());
+            const auto &selectedVolume = *selectedVolumeResult;
+            const std::string volumeDisplayName = selectedVolume.displayName;
+            const std::string volumeSourceFilePath = selectedVolume.sourceFilePath.string();
 
             // Media-relative candidates: the shader compile worker resolves
             // them (as-is -> media-relative -> exe-relative).
@@ -273,14 +241,14 @@ std::shared_ptr<star::StarScene> Application::loadScene(star::core::device::Devi
                                                                    height, m_offscreenFrameData, resolver);
                                }))
                            .setShaderResolver(std::move(volumeResolver))
-                           .setUniqueName(m_volumeName)
+                           .setUniqueName(volumeDisplayName)
                            .build();
 
             context.begin().set(cmd).submit();
             m_volume = std::dynamic_pointer_cast<Volume>(cmd.getReply().get());
             allObjects.emplace_back(cmd.getReply().get());
 
-            context.getCmdBus().submit(image_metrics::RegisterVolumeRecordInfo().setVolumeName(m_volumeName));
+            context.getCmdBus().submit(image_metrics::RegisterVolumeRecordInfo().setVolumeName(volumeDisplayName));
 
             // thread the transfer-neighbor handle and the initial fog config into the
             // volume provider before it is handed to the scene. The phase is not built
@@ -300,7 +268,7 @@ std::shared_ptr<star::StarScene> Application::loadScene(star::core::device::Devi
             m_volume->getProvider().setFogType(Fog::Type::sLinear);
             m_volume->getProvider().getFogInfo().linearInfo.nearDist = 0.01f;
             m_volume->getProvider().getFogInfo().linearInfo.farDist = 16000.0f;
-            m_volume->getProvider().getFogInfo().expFogInfo.density = 0.6f;
+            m_volume->getProvider().getFogInfo().expFogInfo.density = 0.005f;
             m_volume->getProvider().getFogInfo().marchedInfo.setColorTransparencyCutoff(0.000001f);
             m_volume->getProvider().getFogInfo().marchedInfo.setDistanceTransparencyCutoff(0.000001f);
             m_volume->getProvider().getFogInfo().marchedInfo.setDensityMultiplier(0.1f);

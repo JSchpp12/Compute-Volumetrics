@@ -8,6 +8,7 @@
     "marched": true
   },
   "selected_skyboxes": ["autumn_field_puresky_4k"],
+  "selected_volume": "demo_1",
   "camera_controller_type": "circle",
   "circle_controller_settings": {
     "num_camera_positions": 2,

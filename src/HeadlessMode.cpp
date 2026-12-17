@@ -28,11 +28,11 @@ int HeadlessMode::run(std::unique_ptr<config::AppConfigInfo> cfg)
     std::shared_ptr<bool> controllerSequenceDone = std::make_shared<bool>(false);
 
     Application application = cfg->enableDistanceMarkers
-                                  ? Application(&loader::DebugSceneLoader, cfg->terrainDir, cfg->volumeName,
+                                  ? Application(&loader::DebugSceneLoader, cfg->terrainDir,
                                                 {cfg->enableCutoffHighlighting, cfg->enableTransmittanceMapDebug,
                                                  cfg->aggressiveTerrainTextureLoading, cfg->forceFlatTerrains,
                                                  cfg->enableTerrainFilteringToSimulationBounds})
-                                  : Application(&loader::ReleaseSceneLoader, cfg->terrainDir, cfg->volumeName,
+                                  : Application(&loader::ReleaseSceneLoader, cfg->terrainDir,
                                                 {cfg->enableCutoffHighlighting, cfg->enableTransmittanceMapDebug,
                                                  cfg->aggressiveTerrainTextureLoading, cfg->forceFlatTerrains,
                                                  cfg->enableTerrainFilteringToSimulationBounds});

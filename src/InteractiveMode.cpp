@@ -45,12 +45,12 @@ int InteractiveMode::run(std::unique_ptr<config::AppConfigInfo> cfg)
 
     InteractiveApplication application =
         cfg->enableDistanceMarkers
-            ? InteractiveApplication(&loader::DebugSceneLoader, cfg->terrainDir, cfg->volumeName, &winContext,
+            ? InteractiveApplication(&loader::DebugSceneLoader, cfg->terrainDir, &winContext,
                                      {cfg->enableCutoffHighlighting, cfg->enableTransmittanceMapDebug,
                                       cfg->aggressiveTerrainTextureLoading, cfg->forceFlatTerrains,
                                       cfg->enableTerrainFilteringToSimulationBounds},
                                      cfg->interactiveConfig)
-            : InteractiveApplication(&loader::ReleaseSceneLoader, cfg->terrainDir, cfg->volumeName, &winContext,
+            : InteractiveApplication(&loader::ReleaseSceneLoader, cfg->terrainDir, &winContext,
                                      {cfg->enableCutoffHighlighting, cfg->enableTransmittanceMapDebug,
                                       cfg->aggressiveTerrainTextureLoading, cfg->forceFlatTerrains,
                                       cfg->enableTerrainFilteringToSimulationBounds},

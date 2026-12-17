@@ -12,6 +12,5 @@
         "objectMovementSpeed": 300.0
     },
     "simControllerPath": "controllers/default_controller.json",
-    "terrainDir": "terrains/159_mini",
-    "volumeName": "demo_1"
+    "terrainDir": "terrains/159_mini"
 }
