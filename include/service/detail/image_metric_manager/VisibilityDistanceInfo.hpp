@@ -8,7 +8,8 @@ namespace service::image_metric_manager
 {
 struct VisibilityDistanceInfo
 {
-    std::optional<RayVisibilityMetrics> rayMetrics;
-    std::optional<double> simpleDistance;
+    float cutoffPerceptionPercentage{0.0f};
+    std::optional<RayVisibilityMetrics> rayMetrics{std::nullopt};
+    std::optional<double> simpleDistance{std::nullopt};
 };
 } // namespace service::image_metric_manager
