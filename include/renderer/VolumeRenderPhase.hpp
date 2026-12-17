@@ -9,6 +9,7 @@
 #include "core/renderer/FrameData.hpp"
 #include "core/renderer/RenderingContext.hpp"
 #include "render_system/fog/FogDispatcher.hpp"
+#include "render_system/fog/FogRenderResourceFactory.hpp"
 #include "render_system/fog/commands/Color.hpp"
 #include "render_system/fog/struct/PassInfo.hpp"
 #include "render_system/fog/struct/ShaderFlags.hpp"
@@ -17,22 +18,29 @@
 #include <starlight/core/renderer/RenderPhase.hpp>
 #include <starlight/wrappers/graphics/StarCommandBuffer.hpp>
 
-#include <span>
-
 #include <star_common/FrameTracker.hpp>
 #include <star_common/Handle.hpp>
 #include <star_common/IDeviceContext.hpp>
 
-#include <vk_mem_alloc.h>
-#include <vulkan/vulkan.hpp>
-
+#include <array>
 #include <memory>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
+#include <vk_mem_alloc.h>
+#include <vulkan/vulkan.hpp>
 
-class VolumeRenderPhaseProvider;
+namespace star
+{
+class StarCamera;
+}
+
+namespace star::ManagerController::RenderResource
+{
+class Buffer;
+} // namespace star::ManagerController::RenderResource
 
 namespace star::core::device::manager
 {
@@ -44,10 +52,42 @@ class Image;
 class VolumeRenderPhase : public star::core::renderer::RenderPhase
 {
   public:
-    friend class VolumeRenderPhaseProvider;
-    friend class render_system::fog::commands::Color;
+    /// @brief Builds a fully initialized volume compute phase. All dependencies are supplied before build();
+    /// build() performs the resource creation, descriptor/pipeline setup, and pass registration.
+    class Builder
+    {
+      public:
+        Builder(star::core::device::DeviceContext &context,
+                render_system::fog::FogRenderResourceFactory fogResources)
+            : m_context(context), m_fogResources(std::move(fogResources))
+        {
+        }
 
-    VolumeRenderPhase() = default;
+        Builder &setInstanceManagers(star::ManagerController::RenderResource::Buffer *instanceManagerInfo,
+                                     star::ManagerController::RenderResource::Buffer *instanceNormalInfo);
+        Builder &setFrameData(std::shared_ptr<star::core::renderer::FrameData> frameData);
+        Builder &setOffscreenPhase(star::core::renderer::RenderPhase *offscreenPhase);
+        Builder &setTerrainShadowPhase(star::core::renderer::RenderPhase *terrainShadowPhase);
+        Builder &setVolume(std::string sourceFilePath, std::string volumeDisplayName);
+        Builder &setCamera(std::shared_ptr<star::StarCamera> camera);
+        Builder &setAabbBounds(const std::array<glm::vec4, 2> &aabbBounds);
+
+        std::unique_ptr<VolumeRenderPhase> build();
+
+      private:
+        star::core::device::DeviceContext &m_context;
+        render_system::fog::FogRenderResourceFactory m_fogResources;
+        star::ManagerController::RenderResource::Buffer *m_instanceManagerInfo{nullptr};
+        star::ManagerController::RenderResource::Buffer *m_instanceManagerNormal{nullptr};
+        std::shared_ptr<star::core::renderer::FrameData> m_frameData;
+        star::core::renderer::RenderPhase *m_offscreenPhase{nullptr};
+        star::core::renderer::RenderPhase *m_terrainShadowPhase{nullptr};
+        std::string m_sourceFilePath;
+        std::string m_volumeDisplayName;
+        std::shared_ptr<star::StarCamera> m_camera;
+        std::array<glm::vec4, 2> m_aabbBounds{};
+    };
+
     virtual ~VolumeRenderPhase() = default;
     VolumeRenderPhase(const VolumeRenderPhase &) = delete;
     VolumeRenderPhase &operator=(const VolumeRenderPhase &) = delete;
@@ -165,7 +205,6 @@ class VolumeRenderPhase : public star::core::renderer::RenderPhase
         return m_timelineSemaphores;
     }
 
-    void setShaderFlag(render_system::fog::InitShaderFlags flag, bool state) noexcept;
     void setShaderFlag(render_system::fog::MarchShaderFlags flag, bool state) noexcept;
     void setShaderFlag(render_system::fog::PrecomputeLightTransmittanceShaderFlags flag, bool state) noexcept;
     bool isShaderFlagEnabled(render_system::fog::MarchShaderFlags flag) const noexcept;
@@ -178,6 +217,8 @@ class VolumeRenderPhase : public star::core::renderer::RenderPhase
     getSubmissionOverride() override;
 
   private:
+    VolumeRenderPhase() = default;
+
     render_system::fog::PassPipelineInfo m_pipeInfo;
     render_system::fog::VolumePipelineSet m_pipelines;
     std::shared_ptr<star::core::renderer::FrameData> m_frameData;
