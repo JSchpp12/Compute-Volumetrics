@@ -67,9 +67,10 @@ class Volume : public star::StarObject
     bool rayMarchToVolumeBoundry = false;
     bool rayMarchToAABB = false;
 
-    Volume(star::core::device::DeviceContext &context, std::string vdbPath, const size_t &numFramesInFlight,
-           std::shared_ptr<star::StarCamera> camera, const uint32_t &screenWidth, const uint32_t &screenHeight,
-           std::shared_ptr<star::core::renderer::FrameData> frameData, star::ShaderResolver &shaderResolver);
+    Volume(star::core::device::DeviceContext &context, std::string sourceFilePath, std::string volumeDisplayName,
+           const size_t &numFramesInFlight, std::shared_ptr<star::StarCamera> camera, const uint32_t &screenWidth,
+           const uint32_t &screenHeight, std::shared_ptr<star::core::renderer::FrameData> frameData,
+           star::ShaderResolver &shaderResolver);
     virtual ~Volume() = default;
 
     /// <summary>
@@ -202,10 +203,11 @@ class Volume : public star::StarObject
 
     VolumeRenderPhase *getVolumePhase();
     const VolumeRenderPhase *getVolumePhase() const;
-    void initVolume(star::core::device::DeviceContext &context, std::string vdbFilePath,
-                    std::shared_ptr<star::core::renderer::FrameData> frameData);
+    void initVolume(star::core::device::DeviceContext &context, std::string sourceFilePath,
+                    std::string volumeDisplayName, std::shared_ptr<star::core::renderer::FrameData> frameData);
 
-    void loadModel(star::core::device::DeviceContext &context, const std::string &filePath);
+    void loadModel(star::core::device::DeviceContext &context, const std::string &sourceFilePath,
+                   const std::string &volumeDisplayName);
 
     std::vector<star::StarMesh> loadMeshes(star::core::device::DeviceContext &context) override;
 

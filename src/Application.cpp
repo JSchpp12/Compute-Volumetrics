@@ -30,9 +30,44 @@
 
 #include <star_common/helper/StringHelpers.hpp>
 
+#include <star_volume/command/GetVDBRegistration.hpp>
+
 #include <string>
+#include <utility>
 
 using namespace star;
+
+static std::pair<std::string, std::string> ResolveVolumeRegistration(star::core::CommandBus &bus,
+                                                                     const std::string &volumeName)
+{
+    const auto entryPaths = [&volumeName](const star::volume::command::VDBRegistration &entry) {
+        if (!entry.error.empty())
+            STAR_THROW("Failed to resolve volume '" + volumeName + "': " + entry.error);
+        return std::make_pair(entry.getDisplayName(), entry.getSourceFilePath().string());
+    };
+
+    {
+        star::volume::command::GetVDBRegistration lookup{star::volume::command::ByDisplayName{volumeName}};
+        bus.submit(lookup);
+        const auto &reply = lookup.getReply();
+        if (!reply)
+            STAR_THROW("Failed to resolve volume '" + volumeName + "': " + std::string{reply.error().what()});
+        if (!reply.empty())
+            return entryPaths(reply.front());
+    }
+
+    {
+        star::volume::command::GetVDBRegistration lookup{
+            star::volume::command::ByVolumePath{std::filesystem::path{volumeName}}};
+        bus.submit(lookup);
+        const auto &reply = lookup.getReply();
+        if (!reply)
+            STAR_THROW("Failed to resolve volume '" + volumeName + "': " + std::string{reply.error().what()});
+        if (reply.empty())
+            STAR_THROW("Failed to resolve volume '" + volumeName + "': unknown volume library entry");
+        return entryPaths(reply.front());
+    }
+}
 
 static void TriggerSubmissionOfTerrainDraw(star::core::device::manager::ManagerCommandBuffer &mgrCmdBuff,
                                            const star::core::CommandBus &cmdBus, const star::common::FrameTracker &ft,
@@ -214,17 +249,10 @@ std::shared_ptr<star::StarScene> Application::loadScene(star::core::device::Devi
 
         {
             // The volume NAME stays the user-provided identity string (unique
-            // name, metrics); only the directory is resolved.
-            auto resolvedVolumeDir = util::ResolveVolumeDirectory(context.getCmdBus(), m_volumeName);
-            if (!resolvedVolumeDir)
-            {
-                std::ostringstream oss;
-                oss << "Failed to resolve volume directory for volume name '" << m_volumeName
-                    << "': " << resolvedVolumeDir.error().toString();
-                star::core::logging::error(oss.str());
-                STAR_THROW(oss.str());
-            }
-            const std::string vdbPathString = resolvedVolumeDir.value().string();
+            // name, metrics); the library registration resolves the source file.
+            const auto resolvedVolume = ResolveVolumeRegistration(context.getCmdBus(), m_volumeName);
+            const std::string volumeDisplayName = resolvedVolume.first;
+            const std::string volumeSourceFilePath = resolvedVolume.second;
 
             // Media-relative candidates: the shader compile worker resolves
             // them (as-is -> media-relative -> exe-relative).
@@ -236,17 +264,17 @@ std::shared_ptr<star::StarScene> Application::loadScene(star::core::device::Devi
                     .setShader(star::Shader_Stage::fragment, (screenShaderDir / "screenWithTexture.frag").string())
                     .build();
 
-            auto cmd =
-                star::command::CreateObject::Builder()
-                    .setLoader(std::make_unique<star::command::create_object::DeferredObjCreation>(
-                        [&, vdbPathString, fNumFramesInFlight, camera, width,
-                         height](star::core::device::DeviceContext &loadedContext, star::ShaderResolver &resolver) {
-                            return std::make_shared<Volume>(loadedContext, vdbPathString, fNumFramesInFlight, camera,
-                                                            width, height, m_offscreenFrameData, resolver);
-                        }))
-                    .setShaderResolver(std::move(volumeResolver))
-                    .setUniqueName(m_volumeName)
-                    .build();
+            auto cmd = star::command::CreateObject::Builder()
+                           .setLoader(std::make_unique<star::command::create_object::DeferredObjCreation>(
+                               [&, volumeSourceFilePath, volumeDisplayName, fNumFramesInFlight, camera, width, height](
+                                   star::core::device::DeviceContext &loadedContext, star::ShaderResolver &resolver) {
+                                   return std::make_shared<Volume>(loadedContext, volumeSourceFilePath,
+                                                                   volumeDisplayName, fNumFramesInFlight, camera, width,
+                                                                   height, m_offscreenFrameData, resolver);
+                               }))
+                           .setShaderResolver(std::move(volumeResolver))
+                           .setUniqueName(m_volumeName)
+                           .build();
 
             context.begin().set(cmd).submit();
             m_volume = std::dynamic_pointer_cast<Volume>(cmd.getReply().get());

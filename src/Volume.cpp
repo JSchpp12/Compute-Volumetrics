@@ -1,18 +1,17 @@
 #include "Volume.hpp"
 
 #include "ConfigFile.hpp"
-#include "FogData.hpp"
-#include "LevelSetData.hpp"
 #include "ManagerRenderResource.hpp"
 #include "ScreenMaterial.hpp"
 #include "StarCamera.hpp"
 #include "TransferRequest_IndicesInfo.hpp"
 #include "TransferRequest_VertInfo.hpp"
 #include "Vertex.hpp"
-#include "VolumeDirectoryProcessor.hpp"
-#include "VolumeFile.hpp"
 #include "render_system/fog/TransmittanceMapConfig.hpp"
 #include "render_system/fog/const/PipelineVariantNames.hpp"
+
+#include <star_volume/data/LevelSetData.hpp>
+#include <star_volume/io/VolumeFile.hpp>
 
 #include <cassert>
 
@@ -36,15 +35,16 @@ static std::vector<std::unique_ptr<star::IMaterialProvider>> MakeScreenMaterialP
     return providers;
 }
 
-Volume::Volume(star::core::device::DeviceContext &context, std::string vdbFilePath, const size_t &numFramesInFlight,
-               std::shared_ptr<star::StarCamera> camera, const uint32_t &screenWidth, const uint32_t &screenHeight,
-               std::shared_ptr<star::core::renderer::FrameData> frameData, star::ShaderResolver &shaderResolver)
+Volume::Volume(star::core::device::DeviceContext &context, std::string sourceFilePath, std::string volumeDisplayName,
+               const size_t &numFramesInFlight, std::shared_ptr<star::StarCamera> camera, const uint32_t &screenWidth,
+               const uint32_t &screenHeight, std::shared_ptr<star::core::renderer::FrameData> frameData,
+               star::ShaderResolver &shaderResolver)
     : star::StarObject(MakeScreenMaterialProviders()), camera(camera), screenDimensions(screenWidth, screenHeight)
 {
     m_vertexShaderHandle = shaderResolver.resolve(star::Shader_Stage::vertex);
     m_fragmentShaderHandle = shaderResolver.resolve(star::Shader_Stage::fragment);
 
-    initVolume(context, std::move(vdbFilePath), std::move(frameData));
+    initVolume(context, std::move(sourceFilePath), std::move(volumeDisplayName), std::move(frameData));
 }
 
 void Volume::setActiveVariant(Fog::Type fogType, uint32_t variantIndex)
@@ -92,13 +92,14 @@ void Volume::setTransmittanceVariant(uint32_t variantIndex)
     }
 }
 
-void Volume::loadModel(star::core::device::DeviceContext &context, const std::string &filePath)
+void Volume::loadModel(star::core::device::DeviceContext &context, const std::string &sourceFilePath,
+                       const std::string &volumeDisplayName)
 {
-    VolumeDirectoryProcessor contentProcessor(filePath,
-                                              star::ConfigFile::getSetting(star::Config_Settings::tmp_directory));
-    contentProcessor.init();
-    auto firstFile = contentProcessor.getProcessedFiles().front().getDataFilePath();
-    auto fileData = LevelSetData(firstFile.string(), openvdb::GridClass::GRID_FOG_VOLUME);
+    (void)context;
+    const auto tmpDir = std::filesystem::path(star::ConfigFile::getSetting(star::Config_Settings::tmp_directory));
+    const auto dataFile =
+        star::volume::PrepareVolumeDataFile(std::filesystem::path{sourceFilePath}, volumeDisplayName, tmpDir);
+    auto fileData = star::volume::LevelSetData(dataFile.string(), openvdb::GridClass::GRID_FOG_VOLUME);
     fileData.prep();
     const auto aabb = fileData.getAABB();
 
@@ -215,10 +216,10 @@ inline static std::vector<render_system::fog::TransmittanceVariant> GetDefaultTr
     };
 }
 
-void Volume::initVolume(star::core::device::DeviceContext &context, std::string vdbFilePath,
-                        std::shared_ptr<star::core::renderer::FrameData> frameData)
+void Volume::initVolume(star::core::device::DeviceContext &context, std::string sourceFilePath,
+                        std::string volumeDisplayName, std::shared_ptr<star::core::renderer::FrameData> frameData)
 {
-    loadModel(context, vdbFilePath);
+    loadModel(context, sourceFilePath, volumeDisplayName);
 
     // make the
     this->m_phaseProvider = std::make_unique<VolumeRenderPhaseProvider>(
@@ -230,7 +231,7 @@ void Volume::initVolume(star::core::device::DeviceContext &context, std::string 
                 .setTransmittanceVariants({GetDefaultTransmittanceVariants()})
                 .build()},
         &m_instanceInfo.getControllerModel(), &m_instanceInfo.getControllerNormal(), std::move(frameData),
-        star::Handle{}, std::move(vdbFilePath), this->camera, this->aabbBounds);
+        star::Handle{}, std::move(sourceFilePath), std::move(volumeDisplayName), this->camera, this->aabbBounds);
 }
 
 // void Volume::updateGridTransforms()

@@ -7,10 +7,7 @@
 #include "CameraInfo.hpp"
 #include "ConfigFile.hpp"
 #include "DataRoles.hpp"
-#include "FogData.hpp"
 #include "RandomValueTexture.hpp"
-#include "VDBTransfer.hpp"
-#include "VolumeDirectoryProcessor.hpp"
 #include "core/device/managers/Buffer.hpp"
 #include "core/device/managers/DescriptorPool.hpp"
 #include "core/device/managers/Image.hpp"
@@ -28,6 +25,10 @@
 #include "starlight/command/transfer/SubmitBufferTransfer.hpp"
 #include "starlight/command/transfer/SubmitTextureTransfer.hpp"
 #include "wrappers/graphics/policies/SubmitDescriptorRequestsPolicy.hpp"
+
+#include <star_volume/data/FogData.hpp>
+#include <star_volume/io/VolumeFile.hpp>
+#include <star_volume/transfer/VDBTransfer.hpp>
 
 #include <star_common/FrameTracker.hpp>
 #include <star_common/HandleTypeRegistry.hpp>
@@ -189,23 +190,13 @@ VolumeRenderPhaseProvider::VolumeRenderPhaseProvider(
     star::ManagerController::RenderResource::Buffer *instanceManagerInfo,
     star::ManagerController::RenderResource::Buffer *instanceNormalInfo,
     std::shared_ptr<star::core::renderer::FrameData> frameData, star::Handle offscreenPhaseHandle,
-    std::string vdbFilePath, std::shared_ptr<star::StarCamera> camera, const std::array<glm::vec4, 2> &aabbBounds)
+    std::string sourceFilePath, std::string volumeDisplayName, std::shared_ptr<star::StarCamera> camera,
+    const std::array<glm::vec4, 2> &aabbBounds)
     : m_fogResources(std::move(fogResources)), m_infoManagerInstanceModel(instanceManagerInfo),
       m_infoManagerInstanceNormal(instanceNormalInfo), m_frameData(std::move(frameData)),
-      m_offscreenPhaseHandle(std::move(offscreenPhaseHandle)), m_vdbFilePath(std::move(vdbFilePath)),
-      m_camera(std::move(camera)), m_aabbBounds(aabbBounds)
+      m_offscreenPhaseHandle(std::move(offscreenPhaseHandle)), m_sourceFilePath(std::move(sourceFilePath)),
+      m_volumeDisplayName(std::move(volumeDisplayName)), m_camera(std::move(camera)), m_aabbBounds(aabbBounds)
 {
-}
-
-static VolumeDirectoryProcessor GetVolumeProcessor(std::string vdbFilePath) noexcept
-{
-    // need to find a way to tell what type the volume is...
-    // dragon is level set
-    const auto tmpDir = std::filesystem::path(star::ConfigFile::getSetting(star::Config_Settings::tmp_directory));
-    VolumeDirectoryProcessor processor(vdbFilePath, tmpDir);
-    processor.init();
-
-    return processor;
 }
 
 std::unique_ptr<star::core::renderer::RenderPhase> VolumeRenderPhaseProvider::build(
@@ -288,13 +279,14 @@ std::unique_ptr<star::core::renderer::RenderPhase> VolumeRenderPhaseProvider::bu
     c.getCmdBus().submit(cameraInfoTransfer);
     phase->cameraShaderInfo = cameraInfoTransfer.getReply().get().buffer;
 
-    auto processor = GetVolumeProcessor(m_vdbFilePath);
-    const auto &frontPath = processor.getProcessedFiles().front().getDataFilePath();
+    const auto tmpDir = std::filesystem::path(star::ConfigFile::getSetting(star::Config_Settings::tmp_directory));
+    const auto frontPath =
+        star::volume::PrepareVolumeDataFile(std::filesystem::path{m_sourceFilePath}, m_volumeDisplayName, tmpDir);
 
     star::command::transfer::SubmitBufferTransfer vdbTransfer{
-        std::make_unique<VDBTransfer>(
+        std::make_unique<star::volume::VDBTransfer>(
             computeQueueFamilyIndex,
-            std::make_unique<FogData>(frontPath.string(), openvdb::GridClass::GRID_FOG_VOLUME)),
+            std::make_unique<star::volume::FogData>(frontPath.string(), openvdb::GridClass::GRID_FOG_VOLUME)),
         star::job::tasks::transfer::TransferPriority::High};
     c.getCmdBus().submit(vdbTransfer);
     phase->vdbInfoFog = vdbTransfer.getReply().get().buffer;

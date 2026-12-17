@@ -10,6 +10,7 @@
 
 #include <star_skybox/service/SkyboxFileService.hpp>
 #include <star_terrain/service/TerrainFileService.hpp>
+#include <star_volume/service/VDBFileService.hpp>
 #include <star_windowing/policy/EngineExitPolicy.hpp>
 #include <star_windowing/policy/EngineInitPolicy.hpp>
 #include <star_windowing/policy/EngineMainLoopPolicy.hpp>
@@ -36,6 +37,7 @@ int InteractiveMode::run(std::unique_ptr<config::AppConfigInfo> cfg)
     engineServices.add(star::service::Service{SimulationControllerService::Make(std::move(cfg->simControllerPath))});
     engineServices.add(star::service::Service{star::skybox::service::SkyboxFileService{}});
     engineServices.add(star::service::Service{star::terrain::service::TerrainFileService{cfg->terrainDir}});
+    engineServices.add(star::service::Service{star::volume::service::VDBFileService{}});
 
     star::windowing::EngineInitPolicy windowInit{winContext, engineServices, cfg->overrideRenderingDevice};
     win_loop windowLoop{winContext};

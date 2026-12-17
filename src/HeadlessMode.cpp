@@ -10,6 +10,7 @@
 
 #include <star_skybox/service/SkyboxFileService.hpp>
 #include <star_terrain/service/TerrainFileService.hpp>
+#include <star_volume/service/VDBFileService.hpp>
 #include <starlight/StarEngine.hpp>
 #include <starlight/policy/DefaultEngineInitPolicy.hpp>
 #include <starlight/policy/DefaultEngineLoopPolicy.hpp>
@@ -44,6 +45,7 @@ int HeadlessMode::run(std::unique_ptr<config::AppConfigInfo> cfg)
         star::service::Service{SimulationControllerService::Make(cfg->simControllerPath, controllerSequenceDone)});
     engineServices.add(star::service::Service{star::skybox::service::SkyboxFileService{}});
     engineServices.add(star::service::Service{star::terrain::service::TerrainFileService{cfg->terrainDir}});
+    engineServices.add(star::service::Service{star::volume::service::VDBFileService{}});
 
     auto init = star::policy::DefaultEngineInitPolicy{engineServices, {}, cfg->overrideRenderingDevice};
 
