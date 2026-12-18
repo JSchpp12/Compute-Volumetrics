@@ -16,11 +16,11 @@ enum Type
     sCount
 };
 
-std::string TypeToString(const Type &type);
+std::string TypeToString(Type type);
 
 Type TypeFromString(const std::string &str);
 
-inline bool NeedsTransmittancePrecompute(const Type &type) noexcept
+inline bool NeedsTransmittancePrecompute(Type type) noexcept
 {
     return type == Type::sLinear || type == Type::sExponential ? false : true;
 }

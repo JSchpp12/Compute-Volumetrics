@@ -277,23 +277,22 @@ class VolumeRenderPhase : public star::core::renderer::RenderPhase
     /// @brief Descriptor sets owned by the VDB material (pipeline sets 0-1), or nullptr if not built yet.
     [[nodiscard]] star::StarShaderInfo *vdbShaderInfo() const;
 
-    static std::vector<std::pair<vk::DescriptorType, const uint32_t>> getDescriptorRequests(
-        const int &numFramesInFlight);
+    static std::vector<std::pair<vk::DescriptorType, const uint32_t>> getDescriptorRequests(int numFramesInFlight);
 
     static std::vector<star::StarBuffers::Buffer> createComputeWriteToBuffers(
         star::core::device::DeviceContext &context, const vk::Extent2D &screenSize, const size_t &dataTypeSize,
         const std::string &debugName, const size_t &numToCreate);
 
-    void recordDependentDataPipelineBarriers(vk::CommandBuffer &commandBuffer, const uint8_t &frameinFlightIndex,
+    void recordDependentDataPipelineBarriers(vk::CommandBuffer &commandBuffer, uint8_t frameinFlightIndex,
                                              const uint64_t &frameIndex);
 
     void gatherDependentExternalDataOrderingInfo(star::core::device::DeviceContext &context,
-                                                 const uint8_t &frameInFlightIndex);
+                                                 uint8_t frameInFlightIndex);
 
-    void updateDependentData(star::core::device::DeviceContext &context, const uint8_t &frameInFlightIndex);
+    void updateDependentData(star::core::device::DeviceContext &context, uint8_t frameInFlightIndex);
 
     /// @brief Re-resolve the offscreen and terrain-shadow color/depth textures from the Image manager.
     void cacheDependentImagePointers(star::core::device::manager::Image *imgManager);
 
-    void updateRenderingContext(star::core::device::DeviceContext &context, const uint8_t &frameInFlightIndex);
+    void updateRenderingContext(star::core::device::DeviceContext &context, uint8_t frameInFlightIndex);
 };

@@ -68,8 +68,8 @@ class Volume : public star::StarObject
     bool rayMarchToAABB = false;
 
     Volume(star::core::device::DeviceContext &context, std::string sourceFilePath, std::string volumeDisplayName,
-           const size_t &numFramesInFlight, std::shared_ptr<star::StarCamera> camera, const uint32_t &screenWidth,
-           const uint32_t &screenHeight, std::shared_ptr<star::core::renderer::FrameData> frameData,
+           const size_t &numFramesInFlight, std::shared_ptr<star::StarCamera> camera, uint32_t screenWidth,
+           uint32_t screenHeight, std::shared_ptr<star::core::renderer::FrameData> frameData,
            star::ShaderResolver &shaderResolver);
     virtual ~Volume() = default;
 
@@ -103,7 +103,7 @@ class Volume : public star::StarObject
     {
         return gridWorldAABB;
     }
-    void setFogType(const Fog::Type &fogType)
+    void setFogType(Fog::Type fogType)
     {
         this->getVolumePhase()->setFogType(fogType);
     }
@@ -242,15 +242,14 @@ class Volume : public star::StarObject
         }
     };
 
-    static float calcExp(const float &stepSize, const float &sigma);
+    static float calcExp(float stepSize, float sigma);
 
-    static float henyeyGreensteinPhase(const glm::vec3 &viewDirection, const glm::vec3 &lightDirection,
-                                       const float &gValue);
+    static float henyeyGreensteinPhase(const glm::vec3 &viewDirection, const glm::vec3 &lightDirection, float gValue);
 
     // static void calculateColor(
-    //     const std::vector<std::unique_ptr<star::Light>> &lightList, const float &stepSize, const float
-    //     &stepSize_light, const int &russianRouletteCutoff, const float &sigma_absorbtion, const float
-    //     &sigma_scattering, const float &lightPropertyDir_g, const float &volDensity, const std::array<glm::vec3, 2>
+    //     const std::vector<std::unique_ptr<star::Light>> &lightList, float stepSize, const float
+    //     &stepSize_light, int russianRouletteCutoff, float sigma_absorbtion, const float
+    //     &sigma_scattering, float lightPropertyDir_g, float volDensity, const std::array<glm::vec3, 2>
     //     &aabbBounds, openvdb::FloatGrid::Ptr grid, RayCamera camera,
     //     std::vector<std::optional<std::pair<std::pair<size_t, size_t>, star::Color *>>> coordColorWork,
     //     bool marchToaabbIntersection, bool marchToVolBoundry);
@@ -260,16 +259,16 @@ class Volume : public star::StarObject
 
     // static star::Color forwardMarch(const std::vector<std::unique_ptr<star::Light>> &lightList, const float
     // &stepSize,
-    //                                 const float &stepSize_light, const int &russianRouletteCutoff,
-    //                                 const float &sigma_absorbtion, const float &sigma_scattering,
-    //                                 const float &lightPropertyDir_g, const float &volDensity, const star::Ray &ray,
+    //                                 float stepSize_light, int russianRouletteCutoff,
+    //                                 float sigma_absorbtion, float sigma_scattering,
+    //                                 float lightPropertyDir_g, float volDensity, const star::Ray &ray,
     //                                 openvdb::FloatGrid::Ptr grid, const std::array<glm::vec3, 2> &aabbHit,
-    //                                 const float &t0, const float &t1);
+    //                                 float t0, float t1);
 
-    // static star::Color forwardMarchToVolumeActiveBoundry(const float &stepSize, const star::Ray &ray,
+    // static star::Color forwardMarchToVolumeActiveBoundry(float stepSize, const star::Ray &ray,
     //                                                      const std::array<glm::vec3, 2> &aabbHit,
-    //                                                      openvdb::FloatGrid::Ptr grid, const float &t0,
-    //                                                      const float &t1);
+    //                                                      openvdb::FloatGrid::Ptr grid, float t0,
+    //                                                      float t1);
 
     static void RecordQueueFamilyInfo(star::core::device::DeviceContext &context, uint32_t &computeQueueFamilyIndex,
                                       uint32_t &graphicsQueueFamilyIndex);

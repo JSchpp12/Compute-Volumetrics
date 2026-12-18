@@ -1168,7 +1168,7 @@ void VolumeRenderPhase::cleanupRender(star::common::IDeviceContext &context)
 }
 
 std::vector<std::pair<vk::DescriptorType, const uint32_t>> VolumeRenderPhase::getDescriptorRequests(
-    const int &numFramesInFlight)
+    int numFramesInFlight)
 {
     return std::vector<std::pair<vk::DescriptorType, const uint32_t>>{
         std::make_pair(vk::DescriptorType::eStorageImage, 1 + (4 * numFramesInFlight * 50)),
@@ -1178,18 +1178,16 @@ std::vector<std::pair<vk::DescriptorType, const uint32_t>> VolumeRenderPhase::ge
 }
 
 void VolumeRenderPhase::recordDependentDataPipelineBarriers(vk::CommandBuffer &commandBuffer,
-                                                            const uint8_t &frameinFlightIndex,
-                                                            const uint64_t &frameIndex)
+                                                            uint8_t frameinFlightIndex, const uint64_t &frameIndex)
 {
 }
 
 void VolumeRenderPhase::gatherDependentExternalDataOrderingInfo(star::core::device::DeviceContext &context,
-                                                                const uint8_t &frameInFlightIndex)
+                                                                uint8_t frameInFlightIndex)
 {
 }
 
-void VolumeRenderPhase::updateDependentData(star::core::device::DeviceContext &context,
-                                            const uint8_t &frameInFlightIndex)
+void VolumeRenderPhase::updateDependentData(star::core::device::DeviceContext &context, uint8_t frameInFlightIndex)
 {
     {
         std::optional<star::core::graphics::SemaphoreSyncPoint> transferWaitOnLastCompute{std::nullopt};
@@ -1218,7 +1216,7 @@ void VolumeRenderPhase::updateDependentData(star::core::device::DeviceContext &c
     }
 }
 
-void VolumeRenderPhase::updateRenderingContext(star::core::device::DeviceContext &context, const uint8_t &)
+void VolumeRenderPhase::updateRenderingContext(star::core::device::DeviceContext &context, uint8_t)
 {
     m_pipeInfo.fogType = currentFogType;
 

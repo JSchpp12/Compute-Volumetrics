@@ -36,8 +36,8 @@ static std::vector<std::unique_ptr<star::IMaterialProvider>> MakeScreenMaterialP
 }
 
 Volume::Volume(star::core::device::DeviceContext &context, std::string sourceFilePath, std::string volumeDisplayName,
-               const size_t &numFramesInFlight, std::shared_ptr<star::StarCamera> camera, const uint32_t &screenWidth,
-               const uint32_t &screenHeight, std::shared_ptr<star::core::renderer::FrameData> frameData,
+               const size_t &numFramesInFlight, std::shared_ptr<star::StarCamera> camera, uint32_t screenWidth,
+               uint32_t screenHeight, std::shared_ptr<star::core::renderer::FrameData> frameData,
                star::ShaderResolver &shaderResolver)
     : star::StarObject(MakeScreenMaterialProviders()), camera(camera), screenDimensions(screenWidth, screenHeight)
 {
@@ -248,13 +248,12 @@ void Volume::initVolume(star::core::device::DeviceContext &context, std::string 
 //     this->grid->pruneGrid();
 // }
 
-float Volume::calcExp(const float &stepSize, const float &sigma)
+float Volume::calcExp(float stepSize, float sigma)
 {
     return std::exp(-stepSize * sigma);
 }
 
-float Volume::henyeyGreensteinPhase(const glm::vec3 &viewDirection, const glm::vec3 &lightDirection,
-                                    const float &gValue)
+float Volume::henyeyGreensteinPhase(const glm::vec3 &viewDirection, const glm::vec3 &lightDirection, float gValue)
 {
     float cosTheta = glm::dot(viewDirection, lightDirection);
     float denom = std::pow(1 + gValue * gValue - 2.0f * gValue * cosTheta, 1.5f);

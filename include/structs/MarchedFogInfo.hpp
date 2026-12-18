@@ -8,10 +8,9 @@ struct MarchedFogInfo
 
     MarchedFogInfo() = default;
 
-    MarchedFogInfo(const float &defaultDensity, const float &sigmaAbsorption, const float &sigmaScattering,
-                   const float &lightPropertyDirG, const float &stepSizeDist, const float &stepSizeDist_light,
-                   float densityMultiplier, float colorTransparencyCutoff, float distanceTransparencyCutoff,
-                   float lightExtinctionScale, float shadowBias)
+    MarchedFogInfo(float defaultDensity, float sigmaAbsorption, float sigmaScattering, float lightPropertyDirG,
+                   float stepSizeDist, float stepSizeDist_light, float densityMultiplier, float colorTransparencyCutoff,
+                   float distanceTransparencyCutoff, float lightExtinctionScale, float shadowBias)
         : defaultDensity(defaultDensity), stepSizeDist(stepSizeDist), stepSizeDist_light(stepSizeDist_light),
           lightPropertyDirG(lightPropertyDirG), sigmaAbsorption(sigmaAbsorption), sigmaScattering(sigmaScattering),
           densityMultiplier(densityMultiplier), colorTransparencyCutoff(colorTransparencyCutoff),
@@ -77,7 +76,7 @@ struct MarchedFogInfo
         return lightPropertyDirG;
     }
 
-    void setLightPropertyDirG(const float &value)
+    void setLightPropertyDirG(float value)
     {
         if (value < -1.0f || value > 1.0f)
         {
@@ -89,7 +88,7 @@ struct MarchedFogInfo
         }
     }
 
-    void setSigmaAbsorption(const float &value)
+    void setSigmaAbsorption(float value)
     {
         sigmaAbsorption = value;
     }
@@ -99,7 +98,7 @@ struct MarchedFogInfo
         return sigmaAbsorption;
     }
 
-    void setSigmaScattering(const float &value)
+    void setSigmaScattering(float value)
     {
         sigmaScattering = value;
     }
@@ -109,7 +108,7 @@ struct MarchedFogInfo
         return sigmaScattering;
     }
 
-    void setDensityMultiplier(const float &value)
+    void setDensityMultiplier(float value)
     {
         densityMultiplier = value;
     }
@@ -165,7 +164,7 @@ struct MarchedFogInfo
           colorTransparencyCutoff = 0.01f, distanceTransparencyCutoff = 0.01f, lightExtinctionScale = 1.0f,
           shadowBias = 0.01f;
 
-    bool validateSigmaTotal(const float &sigmaAbsorption, const float &sigmaScattering) const
+    bool validateSigmaTotal(float sigmaAbsorption, float sigmaScattering) const
     {
         const float sigmaTotal = sigmaAbsorption + sigmaScattering;
         return sigmaTotal <= 1.0f && sigmaTotal >= 0.0f;

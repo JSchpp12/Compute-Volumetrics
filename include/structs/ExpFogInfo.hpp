@@ -6,7 +6,7 @@ struct ExpFogInfo
 
     ExpFogInfo() = default;
 
-    ExpFogInfo(const float &density) : density(density)
+    ExpFogInfo(float density) : density(density)
     {
     }
 
