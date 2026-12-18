@@ -78,7 +78,7 @@ TEST_F(AppConfigLoader_CreateIfMissing, CreatesDefaultFileWhenPathDoesNotExist)
     nlohmann::json j;
     file >> j;
 
-    EXPECT_TRUE(j.contains("volumeName"));
+    EXPECT_FALSE(j.contains("volumeName"));
     EXPECT_TRUE(j.contains("terrainDir"));
     EXPECT_TRUE(j.contains("simControllerPath"));
     EXPECT_TRUE(j.contains("enableDistanceMarkers"));
@@ -90,7 +90,6 @@ TEST_F(AppConfigLoader_CreateIfMissing, CreatesDefaultFileWhenPathDoesNotExist)
     EXPECT_TRUE(j["interactiveConfig"].contains("cameraSensitivity"));
     EXPECT_TRUE(j["interactiveConfig"].contains("objectMovementSpeed"));
 
-    EXPECT_EQ(j["volumeName"].get<std::string>(), "");
     EXPECT_TRUE(j["enableTerrainFilteringToSimulationBounds"].get<bool>());
     EXPECT_FLOAT_EQ(j["interactiveConfig"]["cameraMovementSpeed"].get<float>(), 5000.0f);
     EXPECT_FLOAT_EQ(j["interactiveConfig"]["cameraSensitivity"].get<float>(), 0.1f);
@@ -118,7 +117,6 @@ TEST_F(AppConfigLoader_CreateIfMissing, LoadsDefaultAppConfigJsonWhenFlagAbsent)
     const auto originalCwd = std::filesystem::current_path();
 
     config::AppConfigInfo seed{};
-    seed.volumeName = "from_default_file";
     seed.terrainDir = "terrain";
     seed.engineConfigPath = "engineConfig.json";
 
@@ -142,21 +140,20 @@ TEST_F(AppConfigLoader_CreateIfMissing, LoadsDefaultAppConfigJsonWhenFlagAbsent)
 
     EXPECT_EQ(status, config::LoadStatus::Loaded);
     ASSERT_NE(cfg, nullptr);
-    EXPECT_EQ(cfg->volumeName, "from_default_file");
     EXPECT_FALSE(cfg->engineConfigPath.empty()) << "engineConfigPath should have been resolved from the default config";
 
     // A scenario with no resolvable default: an empty directory holds no
     // appConfig.json, so the built-in defaults hold and CLI overrides still
     // apply.
     std::filesystem::create_directories(m_tempDir / "empty");
-    ArgvBuilder missingArgs = {"prog", "--volume", "cli_volume"};
+    ArgvBuilder missingArgs = {"prog", "--terrain", "cli_terrain"};
     std::filesystem::current_path(m_tempDir / "empty");
     auto [cliCfg, cliStatus] = config::AppConfigLoader::LoadFromArgs(missingArgs.argc(), missingArgs.argv());
     std::filesystem::current_path(originalCwd);
 
     EXPECT_EQ(cliStatus, config::LoadStatus::ValidationError)
         << "Without a resolvable default appConfig.json the engine config path stays empty";
-    EXPECT_EQ(cliCfg->volumeName, "cli_volume") << "CLI overrides apply to built-in defaults";
+    EXPECT_EQ(cliCfg->terrainDir, "cli_terrain") << "CLI overrides apply to built-in defaults";
 }
 
 class AppConfigLoader_PatchMissing : public ::testing::Test
@@ -177,7 +174,6 @@ class AppConfigLoader_PatchMissing : public ::testing::Test
     nlohmann::json buildCompleteConfigJson() const
     {
         nlohmann::json j;
-        j["volumeName"] = "myvol";
         j["terrainDir"] = (m_tempDir / "nonexistent_terrain").string();
         j["simControllerPath"] = "/some/path";
         j["enableDistanceMarkers"] = true;
@@ -206,23 +202,6 @@ class AppConfigLoader_PatchMissing : public ::testing::Test
     std::filesystem::path m_tempDir;
 };
 
-TEST_F(AppConfigLoader_PatchMissing, PatchesMissing_volumeName)
-{
-    const auto cfgPath = m_tempDir / "config.json";
-    auto j = buildCompleteConfigJson();
-    j.erase("volumeName");
-    writeJsonFile(cfgPath, j);
-
-    ArgvBuilder args = {"prog", "--appConfig", cfgPath.string()};
-    EXPECT_THROW(config::AppConfigLoader::LoadFromArgs(args.argc(), args.argv()), star::core::RuntimeError);
-
-    auto patched = readJsonFile(cfgPath);
-    ASSERT_TRUE(patched.contains("volumeName"));
-    EXPECT_EQ(patched["volumeName"].get<std::string>(), "");
-    EXPECT_EQ(patched["terrainDir"].get<std::string>(), (m_tempDir / "nonexistent_terrain").string());
-    EXPECT_TRUE(patched["enableDistanceMarkers"].get<bool>());
-}
-
 TEST_F(AppConfigLoader_PatchMissing, PatchesMissing_terrainDir)
 {
     const auto cfgPath = m_tempDir / "config.json";
@@ -236,7 +215,6 @@ TEST_F(AppConfigLoader_PatchMissing, PatchesMissing_terrainDir)
     auto patched = readJsonFile(cfgPath);
     ASSERT_TRUE(patched.contains("terrainDir"));
     EXPECT_EQ(patched["terrainDir"].get<std::string>(), "");
-    EXPECT_EQ(patched["volumeName"].get<std::string>(), "myvol");
     EXPECT_TRUE(patched["enableCutoffHighlighting"].get<bool>());
 }
 
@@ -253,7 +231,6 @@ TEST_F(AppConfigLoader_PatchMissing, PatchesMissing_simControllerPath)
     auto patched = readJsonFile(cfgPath);
     ASSERT_TRUE(patched.contains("simControllerPath"));
     EXPECT_EQ(patched["simControllerPath"].get<std::string>(), "");
-    EXPECT_EQ(patched["volumeName"].get<std::string>(), "myvol");
     EXPECT_TRUE(patched["enableDistanceMarkers"].get<bool>());
 }
 
@@ -270,7 +247,6 @@ TEST_F(AppConfigLoader_PatchMissing, PatchesMissing_enableDistanceMarkers)
     auto patched = readJsonFile(cfgPath);
     ASSERT_TRUE(patched.contains("enableDistanceMarkers"));
     EXPECT_FALSE(patched["enableDistanceMarkers"].get<bool>());
-    EXPECT_EQ(patched["volumeName"].get<std::string>(), "myvol");
     EXPECT_TRUE(patched["enableCutoffHighlighting"].get<bool>());
 }
 
@@ -287,7 +263,6 @@ TEST_F(AppConfigLoader_PatchMissing, PatchesMissing_enableCutoffHighlighting)
     auto patched = readJsonFile(cfgPath);
     ASSERT_TRUE(patched.contains("enableCutoffHighlighting"));
     EXPECT_FALSE(patched["enableCutoffHighlighting"].get<bool>());
-    EXPECT_EQ(patched["volumeName"].get<std::string>(), "myvol");
     EXPECT_TRUE(patched["enableDistanceMarkers"].get<bool>());
 }
 
@@ -304,7 +279,6 @@ TEST_F(AppConfigLoader_PatchMissing, PatchesMissing_enableTransmittanceMapDebug)
     auto patched = readJsonFile(cfgPath);
     ASSERT_TRUE(patched.contains("enableTransmittanceMapDebug"));
     EXPECT_FALSE(patched["enableTransmittanceMapDebug"].get<bool>());
-    EXPECT_EQ(patched["volumeName"].get<std::string>(), "myvol");
     EXPECT_TRUE(patched["enableDistanceMarkers"].get<bool>());
     EXPECT_TRUE(patched["enableCutoffHighlighting"].get<bool>());
 }
@@ -327,7 +301,6 @@ TEST_F(AppConfigLoader_PatchMissing, PatchesMissing_interactiveConfig)
     EXPECT_FLOAT_EQ(patched["interactiveConfig"]["cameraMovementSpeed"].get<float>(), 5000.0f);
     EXPECT_FLOAT_EQ(patched["interactiveConfig"]["cameraSensitivity"].get<float>(), 0.1f);
     EXPECT_FLOAT_EQ(patched["interactiveConfig"]["objectMovementSpeed"].get<float>(), 300.0f);
-    EXPECT_EQ(patched["volumeName"].get<std::string>(), "myvol");
     EXPECT_TRUE(patched["enableDistanceMarkers"].get<bool>());
 }
 
@@ -391,7 +364,6 @@ TEST_F(AppConfigLoader_PatchMissing, PatchesAllFieldsWhenFileIsEmptyObject)
     EXPECT_THROW(config::AppConfigLoader::LoadFromArgs(args.argc(), args.argv()), star::core::RuntimeError);
 
     auto patched = readJsonFile(cfgPath);
-    EXPECT_EQ(patched["volumeName"].get<std::string>(), "");
     EXPECT_EQ(patched["terrainDir"].get<std::string>(), "");
     EXPECT_EQ(patched["simControllerPath"].get<std::string>(), "");
     EXPECT_FALSE(patched["enableDistanceMarkers"].get<bool>());
@@ -402,6 +374,22 @@ TEST_F(AppConfigLoader_PatchMissing, PatchesAllFieldsWhenFileIsEmptyObject)
     EXPECT_FLOAT_EQ(patched["interactiveConfig"]["cameraMovementSpeed"].get<float>(), 5000.0f);
     EXPECT_FLOAT_EQ(patched["interactiveConfig"]["cameraSensitivity"].get<float>(), 0.1f);
     EXPECT_FLOAT_EQ(patched["interactiveConfig"]["objectMovementSpeed"].get<float>(), 300.0f);
+}
+
+TEST(AppConfigJson, DoesNotSerializeVolumeName)
+{
+    config::AppConfigInfo cfg{};
+    nlohmann::json j;
+    config::to_json(j, cfg);
+
+    EXPECT_FALSE(j.contains("volumeName"));
+
+    j["volumeName"] = "legacy";
+    config::AppConfigInfo parsed{};
+    EXPECT_NO_THROW(config::from_json(j, parsed));
+    nlohmann::json roundTripped;
+    config::to_json(roundTripped, parsed);
+    EXPECT_FALSE(roundTripped.contains("volumeName"));
 }
 
 TEST(AppConfigJson, TerrainFilteringToSimulationBoundsDefaultsToTrue)
@@ -430,7 +418,6 @@ class AppConfigLoader_CliOverrides : public ::testing::Test
         std::filesystem::create_directories(m_tempDir);
 
         m_cfgPath = m_tempDir / "config.json";
-        m_seed.volumeName = "test_volume";
         m_seed.terrainDir = (m_tempDir / "terrain").string();
         m_seed.engineConfigPath = (m_tempDir / "engine.json").string();
 

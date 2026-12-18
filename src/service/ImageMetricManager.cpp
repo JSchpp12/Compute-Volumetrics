@@ -13,7 +13,6 @@
 #include <starlight/command/FileIO/WriteToFile.hpp>
 #include <starlight/command/GetScreenCaptureSyncInfo.hpp>
 #include <starlight/command/command_order/DeclareDependency.hpp>
-#include <starlight/command/frames/GetFrameTracker.hpp>
 #include <starlight/command/task_scheduler/SubmitTask.hpp>
 #include <starlight/core/logging/LoggingFactory.hpp>
 #include <starlight/job/tasks/WriteImageToDisk.hpp>
@@ -94,11 +93,7 @@ void ImageMetricManager::setInitParameters(star::service::InitParameters &params
     m_s = params.graphicsManagers.semaphoreManager.get();
     m_taskScheduler = params.taskScheduler;
 
-    star::frames::GetFrameTracker ftCmd{};
-    params.commandBus.submit(ftCmd);
-    assert(ftCmd.getReply().get() != nullptr);
-
-    m_frameTracker = ftCmd.getReply().get();
+    m_frameTracker = &params.frameTracker;
 }
 
 void ImageMetricManager::shutdown()

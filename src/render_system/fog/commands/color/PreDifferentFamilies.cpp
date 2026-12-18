@@ -7,8 +7,7 @@
 
 namespace render_system::fog::commands::color
 {
-static vk::BufferMemoryBarrier2 CreateMemoryBarrier(const uint32_t &srcQueue, const uint32_t &dstQueue,
-                                                    vk::Buffer buffer) noexcept
+static vk::BufferMemoryBarrier2 CreateMemoryBarrier(uint32_t srcQueue, uint32_t dstQueue, vk::Buffer buffer) noexcept
 {
     return vk::BufferMemoryBarrier2()
         .setBuffer(buffer)

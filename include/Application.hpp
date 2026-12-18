@@ -1,13 +1,14 @@
 #pragma once
 
 #include "FogVolumeInfo.hpp"
-#include "OffscreenRenderPhaseProvider.hpp"
 #include "SkyboxController.hpp"
 #include "StarApplication.hpp"
 #include "TransmittanceMapVisualDebugController.hpp"
 #include "Volume.hpp"
+#include "VolumeController.hpp"
 #include "command/sim_controller/TriggerUpdate.hpp"
 #include "loader/SceneDescription.hpp"
+
 #include <star_skybox/context/SkyboxContext.hpp>
 #include <starlight/core/renderer/IRenderPhaseProvider.hpp>
 
@@ -37,8 +38,7 @@ class Application : public star::StarApplication
         bool enableTransmittanceMapDebug, bool aggressiveTerrainTextureLoading, bool forceFlatTerrains,
         bool enableTerrainFilteringToSimulationBounds, const star::StarCamera &camera)>;
 
-    Application(LoaderFn objectLoader, std::string terrainPath, std::string volumeName,
-                VolumeRenderingOptions volumeOptions);
+    Application(LoaderFn objectLoader, std::string terrainPath, VolumeRenderingOptions volumeOptions);
     virtual ~Application() = default;
 
     virtual void init() override
@@ -57,13 +57,13 @@ class Application : public star::StarApplication
     };
 
     SkyboxController m_skyboxController;
+    VolumeController m_volumeController;
     LoaderFn m_loaderFn;
     /// App-held skybox conversion cache. Created during loadScene() and reset in shutdown(), which runs while the
     /// device is still alive (the documented destroy-before-DeviceContext ordering rule).
     std::unique_ptr<star::skybox::SkyboxContext> m_skyboxContext;
     std::filesystem::path m_imageOutputDir;
     std::string m_terrainDir;
-    std::string m_volumeName;
     std::vector<star::Handle> m_screenshotRegistrations;
     std::optional<DebugCubeInfo> m_debugCubeInfo{std::nullopt};
     /// Transmittance map debug visualization; present only when the scene provides one. Owns the

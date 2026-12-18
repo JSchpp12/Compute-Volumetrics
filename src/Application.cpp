@@ -1,4 +1,4 @@
-#include "Application.hpp"
+﻿#include "Application.hpp"
 
 #include "DeclareDependentPasses.hpp"
 #include "OffscreenRenderPhase.hpp"
@@ -7,6 +7,7 @@
 #include "command/image_metrics/RegisterVolumeRecordInfo.hpp"
 #include "command/image_metrics/TriggerCapture.hpp"
 #include "command/sim_controller/CheckIfDone.hpp"
+#include "command/sim_controller/GetSelectedVolume.hpp"
 #include "renderer/finalization/HeadlessPhaseProvider.hpp"
 #include "util/Distance.hpp"
 
@@ -26,11 +27,10 @@
 #include <starlight/primitive/CubeObject.hpp>
 #include <starlight/virtual/StarCamera.hpp>
 
-#include "util/VolumePath.hpp"
-
 #include <star_common/helper/StringHelpers.hpp>
 
 #include <string>
+#include <utility>
 
 using namespace star;
 
@@ -150,11 +150,9 @@ std::vector<std::shared_ptr<star::StarObject>> Application::parseSceneObjects(
     return objects;
 }
 
-Application::Application(LoaderFn objectLoader, std::string terrainPath, std::string volumeName,
-                         VolumeRenderingOptions volumeOptions)
-    : m_loaderFn(std::move(objectLoader)), m_terrainDir(std::move(terrainPath)), m_volumeName(std::move(volumeName)),
-      m_screenshotRegistrations(), m_debugCubeInfo(), m_mainScene(nullptr), m_volume(), m_mainLight(),
-      m_volumeOptions(volumeOptions)
+Application::Application(LoaderFn objectLoader, std::string terrainPath, VolumeRenderingOptions volumeOptions)
+    : m_loaderFn(std::move(objectLoader)), m_terrainDir(std::move(terrainPath)), m_screenshotRegistrations(),
+      m_debugCubeInfo(), m_mainScene(nullptr), m_volume(), m_mainLight(), m_volumeOptions(volumeOptions)
 {
 }
 
@@ -213,18 +211,16 @@ std::shared_ptr<star::StarScene> Application::loadScene(star::core::device::Devi
             static_cast<const size_t &>(context.frameTracker().getSetup().getNumFramesInFlight());
 
         {
-            // The volume NAME stays the user-provided identity string (unique
-            // name, metrics); only the directory is resolved.
-            auto resolvedVolumeDir = util::ResolveVolumeDirectory(context.getCmdBus(), m_volumeName);
-            if (!resolvedVolumeDir)
-            {
-                std::ostringstream oss;
-                oss << "Failed to resolve volume directory for volume name '" << m_volumeName
-                    << "': " << resolvedVolumeDir.error().toString();
-                star::core::logging::error(oss.str());
-                STAR_THROW(oss.str());
-            }
-            const std::string vdbPathString = resolvedVolumeDir.value().string();
+            // The simulation controller selects the volume; its library registration
+            // resolves the canonical display name and source file.
+            sim_controller::GetSelectedVolume selectedVolumeCmd;
+            context.getCmdBus().submit(selectedVolumeCmd);
+            const auto selectedVolumeResult = selectedVolumeCmd.getReply().get();
+            if (!selectedVolumeResult)
+                STAR_THROW(selectedVolumeResult.error());
+            const auto &selectedVolume = *selectedVolumeResult;
+            const std::string volumeDisplayName = selectedVolume.displayName;
+            const std::string volumeSourceFilePath = selectedVolume.sourceFilePath.string();
 
             // Media-relative candidates: the shader compile worker resolves
             // them (as-is -> media-relative -> exe-relative).
@@ -236,23 +232,23 @@ std::shared_ptr<star::StarScene> Application::loadScene(star::core::device::Devi
                     .setShader(star::Shader_Stage::fragment, (screenShaderDir / "screenWithTexture.frag").string())
                     .build();
 
-            auto cmd =
-                star::command::CreateObject::Builder()
-                    .setLoader(std::make_unique<star::command::create_object::DeferredObjCreation>(
-                        [&, vdbPathString, fNumFramesInFlight, camera, width,
-                         height](star::core::device::DeviceContext &loadedContext, star::ShaderResolver &resolver) {
-                            return std::make_shared<Volume>(loadedContext, vdbPathString, fNumFramesInFlight, camera,
-                                                            width, height, m_offscreenFrameData, resolver);
-                        }))
-                    .setShaderResolver(std::move(volumeResolver))
-                    .setUniqueName(m_volumeName)
-                    .build();
+            auto cmd = star::command::CreateObject::Builder()
+                           .setLoader(std::make_unique<star::command::create_object::DeferredObjCreation>(
+                               [&, volumeSourceFilePath, volumeDisplayName, fNumFramesInFlight, camera, width, height](
+                                   star::core::device::DeviceContext &loadedContext, star::ShaderResolver &resolver) {
+                                   return std::make_shared<Volume>(loadedContext, volumeSourceFilePath,
+                                                                   volumeDisplayName, fNumFramesInFlight, camera, width,
+                                                                   height, m_offscreenFrameData, resolver);
+                               }))
+                           .setShaderResolver(std::move(volumeResolver))
+                           .setUniqueName(volumeDisplayName)
+                           .build();
 
             context.begin().set(cmd).submit();
             m_volume = std::dynamic_pointer_cast<Volume>(cmd.getReply().get());
             allObjects.emplace_back(cmd.getReply().get());
 
-            context.getCmdBus().submit(image_metrics::RegisterVolumeRecordInfo().setVolumeName(m_volumeName));
+            context.getCmdBus().submit(image_metrics::RegisterVolumeRecordInfo().setVolumeName(volumeDisplayName));
 
             // thread the transfer-neighbor handle and the initial fog config into the
             // volume provider before it is handed to the scene. The phase is not built
@@ -272,7 +268,7 @@ std::shared_ptr<star::StarScene> Application::loadScene(star::core::device::Devi
             m_volume->getProvider().setFogType(Fog::Type::sLinear);
             m_volume->getProvider().getFogInfo().linearInfo.nearDist = 0.01f;
             m_volume->getProvider().getFogInfo().linearInfo.farDist = 16000.0f;
-            m_volume->getProvider().getFogInfo().expFogInfo.density = 0.6f;
+            m_volume->getProvider().getFogInfo().expFogInfo.density = 0.005f;
             m_volume->getProvider().getFogInfo().marchedInfo.setColorTransparencyCutoff(0.000001f);
             m_volume->getProvider().getFogInfo().marchedInfo.setDistanceTransparencyCutoff(0.000001f);
             m_volume->getProvider().getFogInfo().marchedInfo.setDensityMultiplier(0.1f);
@@ -316,6 +312,7 @@ std::shared_ptr<star::StarScene> Application::loadScene(star::core::device::Devi
         m_volumePhaseHandle = m_mainScene->addProvider(m_volume->takePhaseProvider(), context);
         m_volume->setVolumePhase(m_mainScene.get(), m_volumePhaseHandle);
         m_finalizationPhaseHandle = m_mainScene->addProvider(std::move(mainRendererProvider), context);
+        m_volumeController.attachVolume(context, *m_volume, m_volume->getRenderer().getCommandBuffer());
 
         // Presentation-only phases (e.g. the ImGui overlay) need the built
         // finalization phase, so they are queued only once its handle is known.
@@ -345,6 +342,7 @@ void Application::shutdown(star::core::device::DeviceContext &context)
 
     // Unsubscribe before the device's event bus is cleaned up.
     m_skyboxController.detachSkybox(context.getEventBus());
+    m_volumeController.detachVolume(context.getEventBus());
 
     // Destroy before the DeviceContext: the context owns the skybox conversion's raw layouts. StarEngine drains all
     // pending one-shot setup and cleans the scene before calling shutdown(), so nothing can still free into this pool.

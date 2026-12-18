@@ -21,7 +21,7 @@ enum class DistanceCalculatorError
 class DistanceCalculatorException : public std::exception
 {
   public:
-    explicit DistanceCalculatorException(const DistanceCalculatorError &error) noexcept : m_error(error)
+    explicit DistanceCalculatorException(DistanceCalculatorError error) noexcept : m_error(error)
     {
     }
 

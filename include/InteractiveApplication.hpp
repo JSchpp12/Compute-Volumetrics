@@ -15,10 +15,10 @@ class InteractiveApplication : public Application,
                                private star::windowing::HandleKeyPressPolicy<InteractiveApplication>
 {
   public:
-    InteractiveApplication(LoaderFn objectLoader, std::string terrainDir, std::string volumeName,
-                           star::windowing::WindowingContext *winContext, Application::VolumeRenderingOptions options,
+    InteractiveApplication(LoaderFn objectLoader, std::string terrainDir, star::windowing::WindowingContext *winContext,
+                           Application::VolumeRenderingOptions options,
                            config::InteractiveConfigInfo interactiveConfig = {})
-        : Application(std::move(objectLoader), std::move(terrainDir), std::move(volumeName), std::move(options)),
+        : Application(std::move(objectLoader), std::move(terrainDir), std::move(options)),
           star::windowing::HandleKeyReleasePolicy<InteractiveApplication>(*this),
           star::windowing::HandleKeyPressPolicy<InteractiveApplication>(*this), m_winContext(winContext),
           m_interactiveConfig(std::move(interactiveConfig))
@@ -56,9 +56,9 @@ class InteractiveApplication : public Application,
     bool m_triggerScreenshot{true};
     bool m_updateDebugCubes{false};
 
-    void onKeyRelease(const int &key, const int &scancode, const int &mods);
+    void onKeyRelease(int key, int scancode, int mods);
 
-    void onKeyPress(const int &key, const int &scancode, const int &mods);
+    void onKeyPress(int key, int scancode, int mods);
 
     virtual void initImageOutputDir(star::core::CommandBus &bus) override;
 

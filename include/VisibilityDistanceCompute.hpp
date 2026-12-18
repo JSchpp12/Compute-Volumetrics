@@ -24,7 +24,7 @@ class VisibilityDistanceCompute
     void cleanupRender(star::core::device::DeviceContext &context);
 
     void prepRender(star::core::device::DeviceContext &context, renderer::volume::ContainerRenderResourceData data,
-                    std::unique_ptr<star::StarShaderInfo> *sharedComputePipelineLayout);
+                    star::StarShaderInfo &sharedComputePipelineLayout);
 
     void recordCommandBuffer(vk::CommandBuffer commandBuffer, const star::common::FrameTracker &frameTracker,
                              const glm::uvec2 &workgroupSize, Fog::Type type);
@@ -58,10 +58,6 @@ class VisibilityDistanceCompute
     PipelineData m_marchedPipeline{};
     std::unique_ptr<star::StarShaderInfo> m_dynamicShaderInfo{nullptr};
     bool m_isReady{false};
-
-    void createBuildPipelineWaiter(star::core::device::DeviceContext &context,
-                                   renderer::volume::ContainerRenderResourceData data,
-                                   std::unique_ptr<star::StarShaderInfo> *sharedComputePipelineLayout);
 
     void updateRenderingContext(const star::core::device::DeviceContext &context);
 };

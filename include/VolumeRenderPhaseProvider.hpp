@@ -26,8 +26,9 @@ class VolumeRenderPhaseProvider : public star::core::renderer::IRenderPhaseProvi
                               star::ManagerController::RenderResource::Buffer *instanceManagerInfo,
                               star::ManagerController::RenderResource::Buffer *instanceNormalInfo,
                               std::shared_ptr<star::core::renderer::FrameData> frameData,
-                              star::Handle offscreenPhaseHandle, std::string vdbFilePath,
-                              std::shared_ptr<star::StarCamera> camera, const std::array<glm::vec4, 2> &aabbBounds);
+                              star::Handle offscreenPhaseHandle, std::string sourceFilePath,
+                              std::string volumeDisplayName, std::shared_ptr<star::StarCamera> camera,
+                              const std::array<glm::vec4, 2> &aabbBounds);
     virtual ~VolumeRenderPhaseProvider() = default;
     VolumeRenderPhaseProvider(const VolumeRenderPhaseProvider &) = delete;
     VolumeRenderPhaseProvider &operator=(const VolumeRenderPhaseProvider &) = delete;
@@ -68,7 +69,8 @@ class VolumeRenderPhaseProvider : public star::core::renderer::IRenderPhaseProvi
     std::shared_ptr<star::core::renderer::FrameData> m_frameData;
     star::Handle m_offscreenPhaseHandle{};
     star::Handle m_shadowTerrainPhaseHandle{};
-    std::string m_vdbFilePath;
+    std::string m_sourceFilePath;
+    std::string m_volumeDisplayName;
     std::shared_ptr<star::StarCamera> m_camera;
     std::array<glm::vec4, 2> m_aabbBounds;
 

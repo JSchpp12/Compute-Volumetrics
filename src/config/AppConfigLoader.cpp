@@ -158,7 +158,6 @@ void AppConfigLoader::LogConfig(const AppConfigInfo &cfg)
 {
     std::ostringstream oss;
     oss << "AppConfig loaded:\n"
-        << "  volumeName:              " << cfg.volumeName << "\n"
         << "  terrainDir:              " << cfg.terrainDir << "\n"
         << "  simControllerPath:       " << cfg.simControllerPath << "\n"
         << "  engineConfigPath:        " << cfg.engineConfigPath << "\n"
@@ -183,8 +182,6 @@ void AppConfigLoader::LogConfig(const AppConfigInfo &cfg)
 std::unique_ptr<AppConfigInfo> AppConfigLoader::ApplyCliOverrides(int argc, char **argv,
                                                                   std::unique_ptr<AppConfigInfo> cfg)
 {
-    if (auto v = util::CmdLine::TryGetArgValue(argc, argv, "--volume"))
-        cfg->volumeName = std::move(*v);
     if (auto v = util::CmdLine::TryGetArgValue(argc, argv, "--terrain"))
         cfg->terrainDir = std::move(*v);
     if (auto v = util::CmdLine::TryGetArgValue(argc, argv, "--controller"))

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "command/sim_controller/CheckIfDone.hpp"
+#include "command/sim_controller/GetSelectedVolume.hpp"
 #include "command/sim_controller/GetSimulationCameraInfo.hpp"
 #include "command/sim_controller/TriggerUpdate.hpp"
 #include "service/detail/simulation_controller/SimulationFactory.hpp"
@@ -29,6 +30,11 @@ template <typename T>
 using ListenForCameraInfo = star::policy::command::ListenFor<T, sim_controller::GetSimulationCameraInfo,
                                                              sim_controller::get_simulation_camera_info::GetTypeName,
                                                              &T::onGetSimulationCameraInfo>;
+
+template <typename T>
+using ListenForSelectedVolume =
+    star::policy::command::ListenFor<T, sim_controller::GetSelectedVolume,
+                                     sim_controller::get_selected_volume::GetTypeName, &T::onGetSelectedVolume>;
 
 namespace star
 {
@@ -81,6 +87,8 @@ class SimulationControllerService
 
     void onGetSimulationCameraInfo(sim_controller::GetSimulationCameraInfo &cmd);
 
+    void onGetSelectedVolume(sim_controller::GetSelectedVolume &cmd);
+
     bool isDone() const;
 
   private:
@@ -101,6 +109,7 @@ class SimulationControllerService
     service::simulation_controller::SkyboxStageFailurePolicySelector m_skyboxFailurePolicy;
     ListenForTriggerUpdate<SimulationControllerService> m_onTriggerUpdate;    ListenForCheckIfDone<SimulationControllerService> m_onListenForDone;
     ListenForCameraInfo<SimulationControllerService> m_onGetCameraInfo;
+    ListenForSelectedVolume<SimulationControllerService> m_onGetSelectedVolume;
 
     service::simulation_controller::SimulationSequence &sequence();
     void initListeners(star::core::CommandBus &cmdBus);

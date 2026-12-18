@@ -9,7 +9,7 @@ struct LinearFogInfo
 
     LinearFogInfo() = default;
 
-    LinearFogInfo(const float &nearDist, const float &farDist) : nearDist(nearDist), farDist(farDist)
+    LinearFogInfo(float nearDist, float farDist) : nearDist(nearDist), farDist(farDist)
     {
     }
 

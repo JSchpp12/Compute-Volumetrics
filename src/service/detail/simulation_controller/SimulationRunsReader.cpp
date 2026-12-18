@@ -8,9 +8,12 @@
 #include "service/detail/simulation_controller/camera_controller/Circle_json.hpp"
 #include "util/Math.hpp"
 
+#include <star_volume/io/VDBLibraryEntryReader.hpp>
+#include <star_volume/io/VDBLibraryReader.hpp>
 #include <starlight/common/helpers/FileHelpers.hpp>
 #include <starlight/core/Exceptions.hpp>
 #include <starlight/core/json/glm_json.hpp>
+#include <starlight/util/io/SearchPolicy.hpp>
 
 #include <nlohmann/json.hpp>
 
@@ -26,6 +29,81 @@ using nlohmann::json;
 
 namespace service::simulation_controller
 {
+
+static std::filesystem::path ResolveVolumesDirectory(const std::filesystem::path &configured)
+{
+    const std::filesystem::path candidate = configured.empty() ? std::filesystem::path{"volumes"} : configured;
+    const auto resolved = star::io::resolvePath(candidate, star::io::PathKind::directory);
+    if (!resolved)
+        STAR_THROW("Failed to resolve volume library directory '" + candidate.string() +
+                   "': " + resolved.error().toString());
+    return *resolved;
+}
+
+static sim_controller::SelectedVolumeInfo ResolveSelectedVolume(const std::filesystem::path &volumesDirectory,
+                                                                const std::string &selection)
+{
+    star::volume::io::VDBLibraryReader libraryReader;
+    auto scanFuture = libraryReader.getFuture();
+    libraryReader(volumesDirectory);
+    auto scanResult = scanFuture.get();
+    if (!scanResult)
+        STAR_THROW("Failed to resolve volume '" + selection + "': " + scanResult.error());
+
+    const auto &entries = *scanResult;
+    const auto *match = static_cast<const star::volume::io::VDBLibraryScanEntry *>(nullptr);
+
+    for (const auto &entry : entries)
+    {
+        if (entry.displayName == selection)
+        {
+            match = &entry;
+            break;
+        }
+    }
+
+    const std::filesystem::path selectionPath{selection};
+    if (match == nullptr)
+    {
+        for (const auto &entry : entries)
+        {
+            if (entry.volumeRootPath == selectionPath)
+            {
+                match = &entry;
+                break;
+            }
+        }
+    }
+
+    if (match == nullptr)
+    {
+        const std::string selectedFilename = selectionPath.filename().string();
+        for (const auto &entry : entries)
+        {
+            if (entry.volumeRootPath.filename().string() == selectedFilename)
+            {
+                match = &entry;
+                break;
+            }
+        }
+    }
+
+    if (match == nullptr)
+        STAR_THROW("Failed to resolve volume '" + selection + "': unknown volume library entry");
+
+    star::volume::io::VDBLibraryEntryReader entryReader;
+    auto entryFuture = entryReader.getFuture();
+    entryReader(match->volumeRootPath);
+    try
+    {
+        const star::volume::io::VDBLibrary library = entryFuture.get();
+        return sim_controller::SelectedVolumeInfo{match->displayName, library.sourceFilePath};
+    }
+    catch (const std::exception &e)
+    {
+        STAR_THROW("Failed to resolve volume '" + selection + "': " + e.what());
+    }
+}
 
 static LinearFogInfo CalcSteps(const LinearFogInfo &start, const LinearFogInfo &stop)
 {
@@ -116,6 +194,11 @@ static std::vector<SimulationData> LoadBoundsInfoFromFile(const std::filesystem:
             require(j, "enabled_fog_types", path);
             from_json(j["enabled_fog_types"], data.fogStatus);
 
+            require(j, "selected_volume", path);
+            data.selectedVolume.displayName = j["selected_volume"].get<std::string>();
+            if (data.selectedVolume.displayName.empty())
+                STAR_THROW("Controller file selects no volume: " + path.string());
+
             require(j, "selected_skyboxes", path);
             const std::vector<std::string> skyboxes = j["selected_skyboxes"].get<std::vector<std::string>>();
             if (skyboxes.empty())
@@ -155,23 +238,38 @@ static std::vector<SimulationData> LoadBoundsInfoFromFile(const std::filesystem:
     return definitions;
 }
 
+SimulationRunsReader::SimulationRunsReader(std::filesystem::path volumesDirectory)
+    : m_payload(std::make_unique<Payload>(Payload{.volumesDirectory = std::move(volumesDirectory), .result = {}}))
+{
+}
+
 int SimulationRunsReader::operator()(const std::filesystem::path &filePath)
 {
     assert(filePath.extension() == ".json" && "Requested file is not an expected json file");
 
     try
     {
+        const auto volumesDirectory = ResolveVolumesDirectory(m_payload->volumesDirectory);
+        std::vector<SimulationData> definitions = LoadBoundsInfoFromFile(filePath);
+
         SimulationRuns runs;
-        for (SimulationData &definition : LoadBoundsInfoFromFile(filePath))
+        if (!definitions.empty())
         {
-            runs.emplace_back(std::move(definition));
+            const auto selectedVolume =
+                ResolveSelectedVolume(volumesDirectory, definitions.front().selectedVolume.displayName);
+            runs.reserve(definitions.size());
+            for (SimulationData &definition : definitions)
+            {
+                definition.selectedVolume = selectedVolume;
+                runs.emplace_back(std::move(definition));
+            }
         }
-        m_result.set_value(std::move(runs));
+        m_payload->result.set_value(std::move(runs));
     }
     catch (...)
     {
         // The worker policy does not catch task exceptions, so deliver the failure through the future.
-        m_result.set_exception(std::current_exception());
+        m_payload->result.set_exception(std::current_exception());
     }
 
     return 0;

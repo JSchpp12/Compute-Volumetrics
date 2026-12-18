@@ -3,8 +3,7 @@
 namespace render_system::fog::commands::distance
 {
 
-static vk::BufferMemoryBarrier2 CreateMemoryBarrier(const uint32_t &srcQueue, const uint32_t &dstQueue,
-                                                    vk::Buffer buffer) noexcept
+static vk::BufferMemoryBarrier2 CreateMemoryBarrier(uint32_t srcQueue, uint32_t dstQueue, vk::Buffer buffer) noexcept
 {
     return vk::BufferMemoryBarrier2()
         .setBuffer(buffer)
@@ -38,8 +37,7 @@ void PreDifferentFamilies::build(const PassInfo &info, const star::common::Frame
                                  BarrierBatch &batch) const noexcept
 {
     {
-        const auto [barriers, count] =
-            GetBufferMemoryBarriers(info, ft, queueInfo);
+        const auto [barriers, count] = GetBufferMemoryBarriers(info, ft, queueInfo);
 
         for (uint8_t i{0}; i < count; i++)
         {

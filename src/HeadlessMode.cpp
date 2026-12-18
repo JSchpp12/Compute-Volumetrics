@@ -10,6 +10,7 @@
 
 #include <star_skybox/service/SkyboxFileService.hpp>
 #include <star_terrain/service/TerrainFileService.hpp>
+#include <star_volume/service/VDBFileService.hpp>
 #include <starlight/StarEngine.hpp>
 #include <starlight/policy/DefaultEngineInitPolicy.hpp>
 #include <starlight/policy/DefaultEngineLoopPolicy.hpp>
@@ -27,11 +28,11 @@ int HeadlessMode::run(std::unique_ptr<config::AppConfigInfo> cfg)
     std::shared_ptr<bool> controllerSequenceDone = std::make_shared<bool>(false);
 
     Application application = cfg->enableDistanceMarkers
-                                  ? Application(&loader::DebugSceneLoader, cfg->terrainDir, cfg->volumeName,
+                                  ? Application(&loader::DebugSceneLoader, cfg->terrainDir,
                                                 {cfg->enableCutoffHighlighting, cfg->enableTransmittanceMapDebug,
                                                  cfg->aggressiveTerrainTextureLoading, cfg->forceFlatTerrains,
                                                  cfg->enableTerrainFilteringToSimulationBounds})
-                                  : Application(&loader::ReleaseSceneLoader, cfg->terrainDir, cfg->volumeName,
+                                  : Application(&loader::ReleaseSceneLoader, cfg->terrainDir,
                                                 {cfg->enableCutoffHighlighting, cfg->enableTransmittanceMapDebug,
                                                  cfg->aggressiveTerrainTextureLoading, cfg->forceFlatTerrains,
                                                  cfg->enableTerrainFilteringToSimulationBounds});
@@ -44,6 +45,7 @@ int HeadlessMode::run(std::unique_ptr<config::AppConfigInfo> cfg)
         star::service::Service{SimulationControllerService::Make(cfg->simControllerPath, controllerSequenceDone)});
     engineServices.add(star::service::Service{star::skybox::service::SkyboxFileService{}});
     engineServices.add(star::service::Service{star::terrain::service::TerrainFileService{cfg->terrainDir}});
+    engineServices.add(star::service::Service{star::volume::service::VDBFileService{}});
 
     auto init = star::policy::DefaultEngineInitPolicy{engineServices, {}, cfg->overrideRenderingDevice};
 

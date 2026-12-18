@@ -13,8 +13,6 @@ std::optional<std::string> validateAppConfig(const AppConfigInfo &cfg)
     namespace io = star::io;
     using star::io::PathKind;
 
-    if (cfg.volumeName.empty())
-        return "Config: 'volumeName' must not be empty";
     if (cfg.terrainDir.empty())
         return "Config: 'terrainDir' must not be empty";
 

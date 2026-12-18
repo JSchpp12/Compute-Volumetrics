@@ -108,4 +108,22 @@ std::optional<CameraSweepInfo> SimulationSequence::getCameraInfo()
 
     return runs[m_current].getCameraInfo();
 }
+
+sim_controller::SelectedVolumeInfo SimulationSequence::getSelectedVolume()
+{
+    ensureBuilt();
+
+    if (m_error.has_value())
+    {
+        STAR_THROW(*m_error);
+    }
+
+    auto &runs = std::get<SimulationRuns>(m_runs);
+    if (runs.empty())
+    {
+        STAR_THROW("Simulation controller produced no runs");
+    }
+
+    return runs.front().getSelectedVolume();
+}
 } // namespace service::simulation_controller

@@ -1,0 +1,26 @@
+
+vec4 getClipSpaceCoordsFromPixel(const ivec2 pixelCoords, const float ndz)
+{
+    // 1) Build NDC coordinates in [-1, +1]
+    float ndcX = ((float(pixelCoords.x) + 0.5) / addCamInfo.cameraDimensions.x) * 2.0 - 1.0;
+    float ndcY = ((float(pixelCoords.y) + 0.5) / addCamInfo.cameraDimensions.y) * 2.0 - 1.0;
+
+    // Vulkan's Y axis is flipped compared to OpenGL
+    ndcY = -ndcY;
+
+    // 2) Reconstruct NDC space
+    return vec4(ndcX, ndcY, ndz, 1.0);
+}
+
+vec4 getWorldPositionFromClip(const vec4 clipCoords)
+{
+    vec4 viewPositionCamera = addCamInfo.invProj * clipCoords;
+    viewPositionCamera /= viewPositionCamera.w;
+
+    return globalUbo.invView * viewPositionCamera;
+}
+
+vec4 getWorldOrigin()
+{
+    return vec4(globalUbo.invView * vec4(0.0, 0.0, 0.0, 1.0));
+}

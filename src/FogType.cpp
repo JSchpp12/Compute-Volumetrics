@@ -2,7 +2,7 @@
 
 namespace Fog
 {
-std::string TypeToString(const Type &type)
+std::string TypeToString(Type type)
 {
     switch (type)
     {

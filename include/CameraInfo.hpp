@@ -30,7 +30,7 @@ class CameraInfo : public star::TransferRequest::Buffer
         }
     };
 
-    CameraInfo(const std::shared_ptr<star::StarCamera> camera, const uint32_t &computeQueueFamilyIndex,
+    CameraInfo(const std::shared_ptr<star::StarCamera> camera, uint32_t computeQueueFamilyIndex,
                const vk::DeviceSize &minUniformBufferOffsetAlignment)
         : camera(camera), computeQueueFamilyIndex(computeQueueFamilyIndex),
           minUniformBufferOffsetAlignment(minUniformBufferOffsetAlignment)

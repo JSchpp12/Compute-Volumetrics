@@ -2,6 +2,7 @@
 
 #include "service/detail/simulation_controller/SimulationRuns.hpp"
 #include "service/detail/simulation_controller/SimulationValues.hpp"
+#include "structs/SelectedVolumeInfo.hpp"
 
 #include <optional>
 #include <string>
@@ -45,6 +46,8 @@ class SimulationSequence
     bool isComplete() const noexcept;
     /// @brief Camera sweep info of the active run. Resolves the read and rethrows a stored read failure.
     std::optional<CameraSweepInfo> getCameraInfo();
+    /// @brief Resolved volume selection shared by the runs. Resolves the read and rethrows a stored read failure.
+    sim_controller::SelectedVolumeInfo getSelectedVolume();
 
   private:
     void ensureBuilt();

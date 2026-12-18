@@ -144,6 +144,11 @@ const std::string &Simulation::getSelectedSkybox() const noexcept
     return m_definition.selectedSkybox;
 }
 
+const sim_controller::SelectedVolumeInfo &Simulation::getSelectedVolume() const noexcept
+{
+    return m_definition.selectedVolume;
+}
+
 Fog::Type Simulation::selectNextFogType() const
 {
     auto selected = Fog::Type::sCount;

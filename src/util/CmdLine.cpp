@@ -71,15 +71,6 @@ std::string GetConfigFilePath(int argc, char **argv)
     return file.value();
 }
 
-std::string GetVolumeDirPath(int argc, char **argv)
-{
-    auto dir = util::CmdLine::TryGetArgValue(argc, argv, "--volume");
-    if (!dir.has_value())
-        STAR_THROW("Volume directory was not provided as cmd argument");
-
-    return dir.value();
-}
-
 std::optional<int> TryGetDeviceIndexOverride(int argc, char **argv)
 {
     auto value = util::CmdLine::TryGetArgValue(argc, argv, "--forceRenderingDeviceIndex");

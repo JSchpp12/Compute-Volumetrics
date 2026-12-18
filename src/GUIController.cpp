@@ -6,14 +6,11 @@
 #include "SkyboxController.hpp"
 #include "Volume.hpp"
 #include "render_system/fog/struct/ShaderFlags.hpp"
-#include "structs/FogInfo.hpp"
 
 #include <starlight/core/helper/star_object/ObjectHelpers.hpp>
 #include <starlight/virtual/StarScene.hpp>
 
 #include <imgui.h>
-
-#include <cfloat>
 
 template <typename FlagType> static void DrawShaderFlagToggle(Volume &volume, const FlagType flag)
 {
@@ -106,80 +103,87 @@ static void DrawTransmittanceVariantSelector(Volume &volume)
     }
 }
 
-static void DrawLinearFogControls(LinearFogInfo &linear)
+void GUIController::DrawLinearFogControls(LinearFogInfo &linear)
 {
     ImGui::SeparatorText("Linear Fog");
-    ImGui::DragFloat("Near Dist", &linear.nearDist, 0.1f, 0.0f, FLT_MAX, "%.3f");
-    ImGui::DragFloat("Far Dist", &linear.farDist, 10.0f, 0.0f, FLT_MAX, "%.3f");
-}
-
-static void DrawExpFogControls(ExpFogInfo &exp)
-{
-    ImGui::SeparatorText("Exponential Fog");
-    ImGui::DragFloat("Density", &exp.density, 0.01f, 0.0f, FLT_MAX, "%.4f");
+    ImGui::DragFloat("Near Dist", &linear.nearDist, 0.1f, k_nonNegativeGUIRange.first, k_nonNegativeGUIRange.second,
+                     "%.3f");
+    ImGui::DragFloat("Far Dist", &linear.farDist, 10.0f, k_nonNegativeGUIRange.first, k_nonNegativeGUIRange.second,
+                     "%.3f");
 }
 
 /// Values held privately by MarchedFogInfo are written back through their
 /// setters so their clamping still applies.
-static void DrawMarchedFogControls(MarchedFogInfo &marched)
+void GUIController::DrawMarchedFogControls(MarchedFogInfo &marched)
 {
     ImGui::SeparatorText("Marched Fog");
 
-    ImGui::DragFloat("Default Density", &marched.defaultDensity, 0.001f, 0.0f, FLT_MAX, "%.6f");
+    ImGui::DragFloat("Default Density", &marched.defaultDensity, 0.001f, k_nonNegativeGUIRange.first,
+                     k_nonNegativeGUIRange.second, "%.6f");
 
     float densityMultiplier = marched.getDensityMultiplier();
-    if (ImGui::DragFloat("Density Multiplier", &densityMultiplier, 0.01f, 0.0f, FLT_MAX, "%.4f"))
+    if (ImGui::DragFloat("Density Multiplier", &densityMultiplier, 0.01f, k_nonNegativeGUIRange.first,
+                         k_nonNegativeGUIRange.second, "%.4f"))
     {
         marched.setDensityMultiplier(densityMultiplier);
     }
 
     float sigmaAbsorption = marched.getSigmaAbsorption();
-    if (ImGui::DragFloat("Sigma Absorption", &sigmaAbsorption, 0.0001f, 0.0f, FLT_MAX, "%.6f"))
+    if (ImGui::DragFloat("Sigma Absorption", &sigmaAbsorption, 0.0001f, k_nonNegativeGUIRange.first,
+                         k_nonNegativeGUIRange.second, "%.6f"))
     {
         marched.setSigmaAbsorption(sigmaAbsorption);
     }
 
     float sigmaScattering = marched.getSigmaScattering();
-    if (ImGui::DragFloat("Sigma Scattering", &sigmaScattering, 0.0001f, 0.0f, FLT_MAX, "%.6f"))
+    if (ImGui::DragFloat("Sigma Scattering", &sigmaScattering, 0.0001f, k_nonNegativeGUIRange.first,
+                         k_nonNegativeGUIRange.second, "%.6f"))
     {
         marched.setSigmaScattering(sigmaScattering);
     }
 
     float lightPropertyDirG = marched.getLightPropertyDirG();
-    if (ImGui::DragFloat("Light Property Dir G", &lightPropertyDirG, 0.01f, -1.0f, 1.0f, "%.3f"))
+    if (ImGui::DragFloat("Light Property Dir G", &lightPropertyDirG, 0.01f, k_signedUnitGUIRange.first,
+                         k_signedUnitGUIRange.second, "%.3f"))
     {
         marched.setLightPropertyDirG(lightPropertyDirG);
     }
 
-    ImGui::DragFloat("Step Size Dist", &marched.stepSizeDist, 1.0f, 0.0f, FLT_MAX, "%.3f");
-    ImGui::DragFloat("Step Size Light", &marched.stepSizeDist_light, 1.0f, 0.0f, FLT_MAX, "%.3f");
+    ImGui::DragFloat("Step Size Dist", &marched.stepSizeDist, 1.0f, k_nonNegativeGUIRange.first,
+                     k_nonNegativeGUIRange.second, "%.3f");
+    ImGui::DragFloat("Step Size Light", &marched.stepSizeDist_light, 1.0f, k_nonNegativeGUIRange.first,
+                     k_nonNegativeGUIRange.second, "%.3f");
 
     float colorTransparencyCutoff = marched.getColorTransparencyCutoff();
-    if (ImGui::DragFloat("Color Transparency Cutoff", &colorTransparencyCutoff, 0.000001f, 0.0f, 1.0f, "%.6f"))
+    if (ImGui::DragFloat("Color Transparency Cutoff", &colorTransparencyCutoff, 0.000001f, k_unitGUIRange.first,
+                         k_unitGUIRange.second, "%.6f"))
     {
         marched.setColorTransparencyCutoff(colorTransparencyCutoff);
     }
 
     float distanceTransparencyCutoff = marched.getDistanceTransparencyCutoff();
-    if (ImGui::DragFloat("Distance Transparency Cutoff", &distanceTransparencyCutoff, 0.000001f, 0.0f, 1.0f, "%.6f"))
+    if (ImGui::DragFloat("Distance Transparency Cutoff", &distanceTransparencyCutoff, 0.000001f, k_unitGUIRange.first,
+                         k_unitGUIRange.second, "%.6f"))
     {
         marched.setDistanceTransparencyCutoff(distanceTransparencyCutoff);
     }
 
     float lightExtinctionScale = marched.getLightExtinctionScale();
-    if (ImGui::DragFloat("Light Extinction Scale", &lightExtinctionScale, 0.01f, 0.0f, 1.0f, "%.4f"))
+    if (ImGui::DragFloat("Light Extinction Scale", &lightExtinctionScale, 0.01f, k_unitGUIRange.first,
+                         k_unitGUIRange.second, "%.4f"))
     {
         marched.setLightExtinctionScale(lightExtinctionScale);
     }
 
     float shadowBias = marched.getShadowBias();
-    if (ImGui::DragFloat("Shadow Bias", &shadowBias, 0.001f, 0.0f, FLT_MAX, "%.5f"))
+    if (ImGui::DragFloat("Shadow Bias", &shadowBias, 0.001f, k_nonNegativeGUIRange.first, k_nonNegativeGUIRange.second,
+                         "%.5f"))
     {
         marched.setShadowBias(shadowBias);
     }
 }
 
-static void DrawFogSection(Volume &volume)
+void GUIController::DrawFogSection(Volume &volume)
 {
     if (!ImGui::CollapsingHeader("Fog"))
     {
@@ -307,6 +311,12 @@ void GUIController::draw()
         }
     }
     ImGui::End();
+}
+
+void GUIController::DrawExpFogControls(ExpFogInfo &exp)
+{
+    ImGui::SeparatorText("Exponential Fog");
+    ImGui::DragFloat("Density", &exp.density, 0.00001f, k_expGUIRange.first, k_expGUIRange.second, "%.6f");
 }
 
 #endif

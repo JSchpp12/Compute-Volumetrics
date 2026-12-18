@@ -9,7 +9,7 @@
 class AABBTransfer : public star::TransferRequest::Buffer
 {
   public:
-    AABBTransfer(const uint32_t &computeQueueFamilyIndex, const std::array<glm::vec4, 2> &aabbBounds)
+    AABBTransfer(uint32_t computeQueueFamilyIndex, const std::array<glm::vec4, 2> &aabbBounds)
         : computeQueueFamilyIndex(computeQueueFamilyIndex), aabbBounds(aabbBounds)
     {
     }

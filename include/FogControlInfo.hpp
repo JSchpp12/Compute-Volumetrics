@@ -9,7 +9,7 @@
 class FogControlInfoTransfer : public star::TransferRequest::Buffer
 {
   public:
-    FogControlInfoTransfer(const FogInfo::FinalizedInfo &fogInfo, const uint32_t &computeQueueFamilyIndex)
+    FogControlInfoTransfer(const FogInfo::FinalizedInfo &fogInfo, uint32_t computeQueueFamilyIndex)
         : fogInfo(fogInfo), computeQueueFamilyIndex(computeQueueFamilyIndex)
     {
     }

@@ -222,8 +222,8 @@ void InteractiveApplication::addPresentationFinalizationPhases(star::core::devic
                                        library.error().what());
         }
 
-        m_guiController =
-            GUIController(m_mainScene.get(), m_volume.get(), getSkyboxController(), std::move(registrations));
+        m_guiController = GUIController(m_mainScene.get(), m_volume.get(), &this->m_skyboxController,
+                                        &this->m_volumeController, std::move(registrations));
     }
 
     star::windowing::CreateGui createGui{*m_mainScene, [this]() { m_guiController.draw(); }};
@@ -231,7 +231,7 @@ void InteractiveApplication::addPresentationFinalizationPhases(star::core::devic
     context.getCmdBus().submit(createGui);
 }
 
-void InteractiveApplication::onKeyRelease(const int &key, const int &scancode, const int &mods)
+void InteractiveApplication::onKeyRelease(int key, int scancode, int mods)
 {
     if (key == GLFW_KEY_SPACE)
     {
@@ -363,7 +363,7 @@ void InteractiveApplication::onKeyRelease(const int &key, const int &scancode, c
     }
 }
 
-void InteractiveApplication::onKeyPress(const int &key, const int &scancode, const int &mods)
+void InteractiveApplication::onKeyPress(int key, int scancode, int mods)
 {
     if (key == GLFW_KEY_Y)
     {

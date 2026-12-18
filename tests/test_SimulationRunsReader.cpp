@@ -51,6 +51,7 @@ constexpr std::string_view ValidController = R"({
     "rotation_degree_per_tick": 90.0,
     "start_camera_direction": { "x": 0.0872, "y": 0, "z": 0.9962 }
   },
+  "selected_volume": "demo_1",
   "selected_skyboxes": ["autumn_field_puresky_4k"],
   "startData": {},
   "stopData": {}
@@ -59,7 +60,11 @@ constexpr std::string_view ValidController = R"({
 /// Runs the reader through the same payload path the app uses and returns its future.
 std::future<service::simulation_controller::SimulationRuns> RunReader(const fs::path &filePath)
 {
-    service::simulation_controller::SimulationRunsReader reader;
+    const auto volumesDirectory = filePath.parent_path() / "volumes";
+    fs::create_directories(volumesDirectory / "demo_1");
+    WriteFile(volumesDirectory / "demo_1" / "data.vdb", "");
+
+    service::simulation_controller::SimulationRunsReader reader{volumesDirectory};
     auto future = reader.getFuture();
 
     auto payload = star::job::tasks::io::ReadPayload<service::simulation_controller::SimulationRunsReader>{
@@ -79,6 +84,8 @@ TEST(SimulationRunsReader, BuildsOneRunFromAValidFile)
     const auto runs = RunReader(path).get();
 
     ASSERT_EQ(runs.size(), 1u);
+    EXPECT_EQ(runs.front().getSelectedVolume().displayName, "demo_1");
+    EXPECT_EQ(runs.front().getSelectedVolume().sourceFilePath.filename(), "data.vdb");
     const auto info = runs.front().getCameraInfo();
     ASSERT_TRUE(info.has_value());
     EXPECT_EQ(info->numCameraPositions, 2);
@@ -101,6 +108,36 @@ TEST(SimulationRunsReader, BuildsOneRunPerSelectedSkybox)
     const auto runs = RunReader(path).get();
 
     ASSERT_EQ(runs.size(), 2u);
+}
+
+TEST(SimulationRunsReader, RejectsAFileWithNoSelectedVolume)
+{
+    TempDirectory temp;
+    const auto path = temp.m_path / "controller.json";
+
+    std::string noVolumeConfig{ValidController};
+    const auto pos = noVolumeConfig.find("\"selected_volume\": \"demo_1\",");
+    ASSERT_NE(pos, std::string::npos);
+    noVolumeConfig.erase(pos, std::string{"\"selected_volume\": \"demo_1\","}.size());
+
+    WriteFile(path, noVolumeConfig);
+
+    EXPECT_THROW(RunReader(path).get(), std::exception);
+}
+
+TEST(SimulationRunsReader, RejectsAnEmptySelectedVolume)
+{
+    TempDirectory temp;
+    const auto path = temp.m_path / "controller.json";
+
+    std::string emptyVolumeConfig{ValidController};
+    const auto pos = emptyVolumeConfig.find("\"demo_1\"");
+    ASSERT_NE(pos, std::string::npos);
+    emptyVolumeConfig.replace(pos, std::string_view{"\"demo_1\""}.size(), "\"\"");
+
+    WriteFile(path, emptyVolumeConfig);
+
+    EXPECT_THROW(RunReader(path).get(), std::exception);
 }
 
 TEST(SimulationRunsReader, RejectsAFileWithNoSelectedSkyboxes)

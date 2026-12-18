@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.26)
 project(compute_volumetrics
 	DESCRIPTION "Rendering application to compute fog"
 	LANGUAGES C CXX
-	VERSION 1.7.0
+	VERSION 1.7.2
 )
 
 option(BUILD_UNIT_TESTS "Build unit tests" OFF)
@@ -84,8 +84,10 @@ add_subdirectory("extern/Starlight-Common")
 if (BUILD_UNIT_TESTS)
 	set(STARLIGHT_BUILD_TESTS ON)
 	set(STARLIGHT_SKYBOX_BUILD_TESTS ON)
+	set(STARLIGHT_VOLUME_BUILD_TESTS ON)
 endif()
 add_subdirectory("extern/starlight")
+add_subdirectory("extern/starlight-volume")
 add_subdirectory("extern/Starlight-Terrain")
 add_subdirectory("extern/Starlight-Skybox")
 
@@ -96,9 +98,11 @@ endif()
 star_enable_warnings(starlight)
 star_enable_warnings(starlight_tests)
 star_enable_warnings(starlight_skybox_tests)
+star_enable_warnings(starlight_volume_tests)
 star_enable_warnings(starlight_terrain)
 star_enable_warnings(starlight_windowing)
 star_enable_warnings(starlight_skybox)
+star_enable_warnings(starlight_volume)
 
 set(${PROJECT_NAME}_SOURCES
 	"src/service/detail/simulation_controller/CameraController.cpp"
@@ -119,11 +123,11 @@ set(${PROJECT_NAME}_SOURCES
 	"src/GetCmdBuffer.cpp"
 	"src/DeclareDependentPasses.cpp"
 	"src/FogType.cpp"
-	"src/VDBTransfer.cpp"
 	"src/AABBTransfer.cpp"
  	"src/Application.cpp"
 	"src/SkyboxController.cpp"
 	"src/Volume.cpp"
+	"src/VolumeController.cpp"
 	"src/TransmittanceCellPlanner.cpp"
 	"src/TransmittanceMapVisualDebugController.cpp"
  	"src/renderer/volume/ContainerRenderResourceData.cpp"
@@ -156,16 +160,11 @@ set(${PROJECT_NAME}_SOURCES
 	"src/util/Math.cpp"
 	"src/util/CmdLine.cpp"
 	"src/util/VolumePath.cpp"
-	"src/VolumeDataBase.cpp"
-	"src/FogData.cpp"
-	"src/LevelSetData.cpp"
 	"src/RandomValueTexture.cpp"
 	"src/InteractiveMode.cpp"
 	"src/HeadlessMode.cpp"
 	"src/InteractiveApplication.cpp"
 	"src/GUIController.cpp"
-	"src/VolumeDirectoryProcessor.cpp"
-	"src/VolumeFile.cpp"
 	"src/VDBFileInfo.cpp"
 	"src/PrepareDistanceBufferInfo.cpp"
 	"src/service/ImageMetricManager.cpp"
@@ -230,7 +229,6 @@ set(${PROJECT_NAME}_HEADERS
 	"include/GetCmdBuffer.hpp"
 	"include/DeclareDependentPasses.hpp"
 	"include/Application.hpp"
-	"include/VDBTransfer.hpp"
 	"include/AABBTransfer.hpp"
 	"include/Volume.hpp"
 	"include/TransmittanceCellPlanner.hpp"
@@ -266,23 +264,19 @@ set(${PROJECT_NAME}_HEADERS
 	"include/filter/SimulationViewCoverageFilter.hpp"
 	"include/util/CmdLine.hpp"
 	"include/util/VolumePath.hpp"
-	"include/VolumeDataBase.hpp"
-	"include/FogData.hpp"
-	"include/LevelSetData.hpp"
 	"include/RandomValueTexture.hpp"
 	"include/InteractiveMode.hpp"
 	"include/HeadlessMode.hpp"
 	"include/InteractiveApplication.hpp"
 	"include/GUIController.hpp"
 	"include/SkyboxController.hpp"
+	"include/VolumeController.hpp"
  	"include/config/InteractiveConfigInfo.hpp"
 	"include/config/InteractiveConfigInfo_json.hpp"
  	"include/config/AppConfigInfo.hpp"
 	"include/config/AppConfigInfo_json.hpp"
 	"include/config/AppConfigValidator.hpp"
 	"include/config/AppConfigLoader.hpp"
-	"include/VolumeDirectoryProcessor.hpp"
-	"include/VolumeFile.hpp"
 	"include/VDBFileInfo.hpp"
 	"include/PrepareDistanceBufferInfo.hpp"
 	"include/policy/EngineExitOnFlag.hpp"
@@ -292,6 +286,8 @@ set(${PROJECT_NAME}_HEADERS
 	"include/command/sim_controller/CheckIfDone.hpp"
 	"include/command/sim_controller/GetSimulationFocusAreaCoverage.hpp"
 	"include/command/sim_controller/GetSimulationCameraInfo.hpp"
+	"include/command/sim_controller/GetSelectedVolume.hpp"
+	"include/structs/SelectedVolumeInfo.hpp"
 	"include/service/SimulationController.hpp"
 	"include/service/detail/simulation_controller/camera_controller/Circle.hpp"
 	"include/service/detail/simulation_controller/camera_controller/Circle_json.hpp"
@@ -356,6 +352,7 @@ target_link_libraries(${PROJECT_NAME}_lib
 		Starlight::starlight
 		Starlight::terrain
 		Starlight::skybox
+		Starlight::volume
 		OpenVDB::openvdb
 		GDAL::GDAL
 		zstd::libzstd
