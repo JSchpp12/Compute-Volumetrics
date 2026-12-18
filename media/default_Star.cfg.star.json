@@ -1,0 +1,5 @@
+{
+  "type": "cfg",
+  "source": "default_Star.cfg",
+  "prep": "copy"
+}

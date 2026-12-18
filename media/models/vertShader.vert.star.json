@@ -1,0 +1,5 @@
+{
+  "type": "vert",
+  "source": "vertShader.vert",
+  "prep": "copy"
+}

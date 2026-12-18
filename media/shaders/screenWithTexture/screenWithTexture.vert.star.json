@@ -1,0 +1,5 @@
+{
+  "type": "vert",
+  "source": "screenWithTexture.vert",
+  "prep": "copy"
+}

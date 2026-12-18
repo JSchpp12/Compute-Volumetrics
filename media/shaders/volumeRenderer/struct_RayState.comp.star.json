@@ -1,0 +1,5 @@
+{
+  "type": "comp",
+  "source": "struct_RayState.comp",
+  "prep": "copy"
+}

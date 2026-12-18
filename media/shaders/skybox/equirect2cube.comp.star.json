@@ -1,0 +1,5 @@
+{
+  "type": "comp",
+  "source": "equirect2cube.comp",
+  "prep": "copy"
+}

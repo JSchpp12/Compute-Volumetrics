@@ -1,0 +1,5 @@
+{
+  "type": "obj",
+  "source": "cone.obj",
+  "prep": "copy"
+}
