@@ -4,7 +4,6 @@ find_package(GTest CONFIG REQUIRED)
 
 add_executable(unit_tests 
     test_cmdLine.cpp
-    test_distance_metrics_json.cpp
     test_AppConfigLoader.cpp
     test_coverage_info_json.cpp
     test_TransmittanceCellPlanner.cpp

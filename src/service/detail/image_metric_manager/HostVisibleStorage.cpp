@@ -134,7 +134,7 @@ star::Handle HostVisibleStorage::getAvailableResource(const vk::Extent2D &resolu
     return rayDist;
 }
 
-CopyDstResources HostVisibleStorage::getResource(const star::Handle &handle) const
+star::volume::render_system::CopyDstResources HostVisibleStorage::getResource(const star::Handle &handle) const
 {
     auto &pool = getPoolData(handle);
 

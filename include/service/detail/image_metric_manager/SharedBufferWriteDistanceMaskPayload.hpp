@@ -14,7 +14,7 @@ namespace service::image_metric_manager
 {
 struct SharedBufferWriteDistanceMaskPayload
 {
-    std::shared_ptr<SharedBufferHandle> bufferHandle;
+    std::shared_ptr<service::image_metric_manager::SharedBufferHandle> bufferHandle;
     vk::Format imageFormat;
     std::string path;
     bool normalizeFloatRanges{false};

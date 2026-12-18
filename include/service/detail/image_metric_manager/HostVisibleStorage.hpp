@@ -1,6 +1,6 @@
 ﻿#pragma once
 
-#include "service/detail/image_metric_manager/CopyDstResources.hpp"
+#include "star_volume/render_system/CopyDstResources.hpp"
 
 #include <starlight/core/device/DeviceContext.hpp>
 #include <starlight/data_structure/dynamic/ThreadSharedObjectPool.hpp>
@@ -31,7 +31,7 @@ class HostVisibleStorage
 
     void returnResource(const star::Handle &handle);
 
-    CopyDstResources getResource(const star::Handle &handle) const;
+    star::volume::render_system::CopyDstResources getResource(const star::Handle &handle) const;
 
     bool contains(const vk::Extent2D &targetResolution) const;
 

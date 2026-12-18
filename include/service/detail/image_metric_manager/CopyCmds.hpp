@@ -1,6 +1,6 @@
 #pragma once
 
-#include "service/detail/image_metric_manager/CopyDstResources.hpp"
+#include <star_volume/render_system/CopyDstResources.hpp>
 #include "service/detail/image_metric_manager/CopySrcResources.hpp"
 
 #include <starlight/core/device/DeviceContext.hpp>
@@ -21,7 +21,7 @@ struct SynchronizedCopyResourcesInfo
     uint64_t signalValue;
     star::Handle timelineRecordHandle;
     const star::core::device::manager::SemaphoreRecord *timelineRecord = nullptr;
-    CopyDstResources cpyDst;
+    star::volume::render_system::CopyDstResources cpyDst;
 };
 
 class CopyCmds

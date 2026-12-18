@@ -14,7 +14,7 @@ static std::pair<float, float> GetMinMax(const float *floatData, const uint32_t 
     return std::make_pair(*minIt, *maxIt);
 }
 
-static void WriteNormalized(const SharedBufferHandle &buff, const std::string &path,
+static void WriteNormalized(const service::image_metric_manager::SharedBufferHandle &buff, const std::string &path,
                             star::job::tasks::actions::WriteTiffImageAction::Compression compression)
 {
     const uint32_t width = buff.getImageExtent().width;
@@ -42,7 +42,7 @@ static void WriteNormalized(const SharedBufferHandle &buff, const std::string &p
     writer();
 }
 
-static void Write(const SharedBufferHandle &buff, const std::string path,
+static void Write(const service::image_metric_manager::SharedBufferHandle &buff, const std::string path,
                   star::job::tasks::actions::WriteTiffImageAction::Compression compression)
 {
     star::job::tasks::actions::WriteTiffImageAction writer{

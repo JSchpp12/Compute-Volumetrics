@@ -6,9 +6,9 @@
 
 namespace service::image_metric_manager
 {
-SharedBufferHandle::SharedBufferHandle(HostVisibleStorage *pool, star::Handle handle, CopyDstResources resources,
-                                       vk::Extent2D resolution, vk::Device device, vk::Semaphore copyDone,
-                                       uint64_t copyDoneValue)
+SharedBufferHandle::SharedBufferHandle(HostVisibleStorage *pool, star::Handle handle,
+                                       star::volume::render_system::CopyDstResources resources, vk::Extent2D resolution,
+                                       vk::Device device, vk::Semaphore copyDone, uint64_t copyDoneValue)
     : m_resources(std::move(resources)), m_copyDoneValue(std::move(copyDoneValue)), m_resolution(std::move(resolution)),
       m_handle(std::move(handle)), m_pool(pool), m_device(std::move(device)), m_copyDone(std::move(copyDone))
 {

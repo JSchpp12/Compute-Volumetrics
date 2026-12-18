@@ -21,7 +21,7 @@
   },
   "startData": {
     "expFogInfo": {
-      "density": 0.000001
+      "visibilityDistance": 2995732
     },
     "homogenousInfo": {
       "maxNumSteps": 256000
@@ -45,7 +45,7 @@
   },
   "stopData": {
     "expFogInfo": {
-      "density": 0.005
+      "visibilityDistance": 599
     },
     "homogenousInfo": {
       "maxNumSteps": 256000

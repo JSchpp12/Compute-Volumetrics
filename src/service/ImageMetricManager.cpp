@@ -1,8 +1,6 @@
 #include "service/ImageMetricManager.hpp"
 
-#include "FogShaderParameterCalculator.hpp"
 #include "FogType.hpp"
-#include "service/detail/image_metric_manager/DistanceCalculationApproach.hpp"
 #include "service/detail/image_metric_manager/FileWriteFunction.hpp"
 #include "service/detail/image_metric_manager/ImageFilesInfo.hpp"
 #include "service/detail/image_metric_manager/SharedBufferWriteDistanceMaskPayload.hpp"
@@ -23,23 +21,6 @@
 
 namespace service
 {
-static service::image_metric_manager::DistanceCalculationApproach MakeDistanceCalculationApproach(
-    const Fog::Type fogType, const star::volume::FogInfo &fogInfo,
-    std::shared_ptr<service::image_metric_manager::SharedBufferHandle> bufferHandle)
-{
-    switch (fogType)
-    {
-    case Fog::Type::sExponential:
-        return service::image_metric_manager::ExponentialDistanceCalculator{
-            FogShaderParameterCalculator{fogInfo}().expFog_density};
-    case Fog::Type::sLinear:
-        return service::image_metric_manager::LinearDistanceCalculator{fogInfo.linearInfo.nearDist,
-                                                                       fogInfo.linearInfo.farDist};
-    default:
-        return service::image_metric_manager::RayDistanceCalculator{std::move(bufferHandle)};
-    }
-}
-
 ImageMetricManager::ImageMetricManager()
     : m_storage(), m_cachedTerrainShapeInfo(), m_cachedVolumeNameInfo(), m_copier(), m_cmdBus(nullptr),
       m_device(nullptr), m_eb(nullptr), m_cb(nullptr), m_qm(nullptr), m_s(nullptr), m_frameTracker(nullptr),
@@ -184,10 +165,10 @@ void ImageMetricManager::recordThisFrame(const star::Light &mainLight, const Vol
                          .rayAtCutoffDist = volume.getRenderer().getRayAtCutoffBufferAt(fi)});
     m_copier.trigger(*m_cb, *m_cmdBus);
 
-    std::shared_ptr<image_metric_manager::SharedBufferHandle> sharedHandle =
-        std::make_shared<image_metric_manager::SharedBufferHandle>(&m_storage, hostResource, resources, iResolution,
-                                                                   m_device->getVulkanDevice(),
-                                                                   semaphoreRecord->semaphore, signalValue);
+    std::shared_ptr<service::image_metric_manager::SharedBufferHandle> sharedHandle =
+        std::make_shared<service::image_metric_manager::SharedBufferHandle>(&m_storage, hostResource, resources,
+                                                                            iResolution, m_device->getVulkanDevice(),
+                                                                            semaphoreRecord->semaphore, signalValue);
 
     const std::filesystem::path basePath = std::filesystem::path(imageCaptureFileName);
     const std::filesystem::path jsonPath = std::filesystem::path(imageCaptureFileName).replace_extension(".json");
@@ -243,16 +224,13 @@ void ImageMetricManager::recordThisFrame(const star::Light &mainLight, const Vol
 
     {
         auto jsonPayload = star::job::tasks::io::CreateWriteTask(star::job::tasks::io::WritePayload{
-            jsonPath,
-            image_metric_manager::FileWriteFunction{
-                sharedHandle,
-                MakeDistanceCalculationApproach(volume.getRenderer().getFogType(), volume.getRenderer().getFogInfo(),
-                                                sharedHandle),
-                camera, volume, mainLight, m_cachedTerrainShapeInfo.getTerrainName(), m_cachedTerrainShapeInfo.get(),
-                m_cachedTerrainShapeInfo.getTerrainRenderingType(), m_cachedVolumeNameInfo,
-                image_metric_manager::ImageFilesInfo{.sourceImageName = basePath.filename().string(),
-                                                     .distanceMaskImages = distanceMaskImages},
-                std::move(skyboxInfo)}});
+            jsonPath, image_metric_manager::FileWriteFunction{
+                          sharedHandle, camera, volume, mainLight, m_cachedTerrainShapeInfo.getTerrainName(),
+                          m_cachedTerrainShapeInfo.get(), m_cachedTerrainShapeInfo.getTerrainRenderingType(),
+                          m_cachedVolumeNameInfo,
+                          image_metric_manager::ImageFilesInfo{.sourceImageName = basePath.filename().string(),
+                                                               .distanceMaskImages = distanceMaskImages},
+                          std::move(skyboxInfo)}});
 
         star::command::file_io::WriteToFile jsonCmd(std::move(jsonPayload));
         m_cmdBus->submit(jsonCmd);

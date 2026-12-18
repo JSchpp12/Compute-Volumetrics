@@ -122,7 +122,7 @@ class ImageMetricManager
         }
     };
 
-    image_metric_manager::HostVisibleStorage m_storage;
+    service::image_metric_manager::HostVisibleStorage m_storage;
     LoadingShapeInfo m_cachedTerrainShapeInfo;
     std::string m_cachedVolumeNameInfo;
     image_metric_manager::CopyDeviceToHostMemory m_copier;

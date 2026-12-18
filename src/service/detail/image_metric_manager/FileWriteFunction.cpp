@@ -1,5 +1,7 @@
 #include "service/detail/image_metric_manager/FileWriteFunction.hpp"
 
+#include "FogShaderParameterCalculator.hpp"
+#include "service/detail/image_metric_manager/DistanceCalculationApproach.hpp"
 #include "service/detail/image_metric_manager/ImageMetrics.hpp"
 #include "service/detail/image_metric_manager/ImageMetrics_json.hpp"
 
@@ -7,19 +9,36 @@
 #include <starlight/core/logging/LoggingFactory.hpp>
 
 #include <fstream>
+#include <span>
 
 namespace service::image_metric_manager
 {
+static DistanceCalculationApproach MakeDistanceCalculationApproach(const ImageMetrics &metrics,
+                                                                   const SharedBufferHandle &bufferHandle,
+                                                                   const star::volume::to_shader::FinalizedInfo &finalized)
+{
+    switch (metrics.type)
+    {
+    case Fog::Type::sExponential:
+        return star::volume::from_shader::ExponentialDistanceCalculator{finalized};
+    case Fog::Type::sLinear:
+        return star::volume::from_shader::LinearDistanceCalculator{finalized};
+    default:
+        return star::volume::from_shader::RayDistanceCalculator{
+            std::span<const float>{bufferHandle.getMappedRayDistanceData(), bufferHandle.getRayDistanceElementCount()},
+            std::span<const uint32_t>{bufferHandle.getMappedRayAtCutoffDistData(),
+                                      bufferHandle.getRayAtCutoffDistElementCount()}};
+    }
+}
 
-FileWriteFunction::FileWriteFunction(std::shared_ptr<SharedBufferHandle> bufferHandle,
-                                     DistanceCalculationApproach calculationApproach, const star::StarCamera &camera,
-                                     const Volume &volume, star::Light light, std::string terrainName,
-                                     star::terrain::CoverageInfo terrainShapeInfo,
+FileWriteFunction::FileWriteFunction(std::shared_ptr<service::image_metric_manager::SharedBufferHandle> bufferHandle,
+                                     const star::StarCamera &camera, const Volume &volume, star::Light light,
+                                     std::string terrainName, star::terrain::CoverageInfo terrainShapeInfo,
                                      star::terrain::rendering::ElevationType terrainRenderingType,
                                      std::string volumeName, ImageFilesInfo imageFilesInfo,
                                      star::skybox::SkyboxInfo skyboxInfo)
     : m_data(std::make_unique<MetricWriteData>(MetricWriteData{
-          std::move(bufferHandle), std::move(calculationApproach),
+          std::move(bufferHandle),
           ImageMetrics{.mainLight = std::move(light),
                        .volumeInfo = VolumeInfo{.position = volume.getInstance().getPosition(),
                                                 .rotation = star::core::helper::star_object::ExtractRotationDegrees(
@@ -38,11 +57,14 @@ FileWriteFunction::FileWriteFunction(std::shared_ptr<SharedBufferHandle> bufferH
 {
 }
 
-DistanceCalculationResult FileWriteFunction::calculateDistanceMetrics() const
+star::volume::from_shader::DistanceCalculationResult FileWriteFunction::calculateDistanceMetrics() const
 {
     assert(m_data != nullptr);
 
-    return std::visit([](const auto &calculator) { return calculator.calculate(); }, m_data->calculationApproach);
+    const auto finalized = FogShaderParameterCalculator{m_data->capturedMetricInfo.controlInfo}();
+    const auto approach =
+        MakeDistanceCalculationApproach(m_data->capturedMetricInfo, *m_data->bufferHandle, finalized);
+    return std::visit([](const auto &calculator) { return calculator(); }, approach);
 }
 
 void FileWriteFunction::write(const std::filesystem::path &path)
