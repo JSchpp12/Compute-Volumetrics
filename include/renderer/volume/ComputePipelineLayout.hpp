@@ -16,7 +16,8 @@ namespace renderer::volume
 /// setBaseSet), so there is a single source of truth for the starting set index.
 struct ShaderInfoEntry
 {
-    std::unique_ptr<star::StarShaderInfo> *info{nullptr};
+    /// @brief Non-owning pointer to the StarShaderInfo contributed (may be owned by a material or a phase).
+    star::StarShaderInfo *info{nullptr};
 };
 
 /// Descriptor-set layouts the shared compute layout is assembled from. The

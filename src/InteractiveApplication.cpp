@@ -222,8 +222,8 @@ void InteractiveApplication::addPresentationFinalizationPhases(star::core::devic
                                        library.error().what());
         }
 
-        m_guiController =
-            GUIController(m_mainScene.get(), m_volume.get(), getSkyboxController(), std::move(registrations));
+        m_guiController = GUIController(m_mainScene.get(), m_volume.get(), &this->m_skyboxController,
+                                        &this->m_volumeController, std::move(registrations));
     }
 
     star::windowing::CreateGui createGui{*m_mainScene, [this]() { m_guiController.draw(); }};

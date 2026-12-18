@@ -312,6 +312,7 @@ std::shared_ptr<star::StarScene> Application::loadScene(star::core::device::Devi
         m_volumePhaseHandle = m_mainScene->addProvider(m_volume->takePhaseProvider(), context);
         m_volume->setVolumePhase(m_mainScene.get(), m_volumePhaseHandle);
         m_finalizationPhaseHandle = m_mainScene->addProvider(std::move(mainRendererProvider), context);
+        m_volumeController.attachVolume(context, *m_volume, m_volume->getRenderer().getCommandBuffer());
 
         // Presentation-only phases (e.g. the ImGui overlay) need the built
         // finalization phase, so they are queued only once its handle is known.
@@ -341,6 +342,7 @@ void Application::shutdown(star::core::device::DeviceContext &context)
 
     // Unsubscribe before the device's event bus is cleaned up.
     m_skyboxController.detachSkybox(context.getEventBus());
+    m_volumeController.detachVolume(context.getEventBus());
 
     // Destroy before the DeviceContext: the context owns the skybox conversion's raw layouts. StarEngine drains all
     // pending one-shot setup and cleans the scene before calling shutdown(), so nothing can still free into this pool.

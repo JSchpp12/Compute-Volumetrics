@@ -1,13 +1,14 @@
 #pragma once
 
 #include "FogVolumeInfo.hpp"
-#include "OffscreenRenderPhaseProvider.hpp"
 #include "SkyboxController.hpp"
 #include "StarApplication.hpp"
 #include "TransmittanceMapVisualDebugController.hpp"
 #include "Volume.hpp"
+#include "VolumeController.hpp"
 #include "command/sim_controller/TriggerUpdate.hpp"
 #include "loader/SceneDescription.hpp"
+
 #include <star_skybox/context/SkyboxContext.hpp>
 #include <starlight/core/renderer/IRenderPhaseProvider.hpp>
 
@@ -56,6 +57,7 @@ class Application : public star::StarApplication
     };
 
     SkyboxController m_skyboxController;
+    VolumeController m_volumeController;
     LoaderFn m_loaderFn;
     /// App-held skybox conversion cache. Created during loadScene() and reset in shutdown(), which runs while the
     /// device is still alive (the documented destroy-before-DeviceContext ordering rule).

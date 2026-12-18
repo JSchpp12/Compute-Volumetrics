@@ -29,7 +29,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
-#include <vk_mem_alloc.h>
+
 #include <vulkan/vulkan.hpp>
 
 namespace star
@@ -46,6 +46,7 @@ namespace star::core::device::manager
 {
 class Buffer;
 class Image;
+class Material;
 } // namespace star::core::device::manager
 
 /// @brief Runtime half of the volume (compute) renderer.
@@ -57,20 +58,22 @@ class VolumeRenderPhase : public star::core::renderer::RenderPhase
     class Builder
     {
       public:
-        Builder(star::core::device::DeviceContext &context,
-                render_system::fog::FogRenderResourceFactory fogResources)
+        Builder(star::core::device::DeviceContext &context, render_system::fog::FogRenderResourceFactory fogResources)
             : m_context(context), m_fogResources(std::move(fogResources))
         {
         }
 
         Builder &setInstanceManagers(star::ManagerController::RenderResource::Buffer *instanceManagerInfo,
-                                     star::ManagerController::RenderResource::Buffer *instanceNormalInfo);
+                                     star::ManagerController::RenderResource::Buffer *instanceManagerNormal);
         Builder &setFrameData(std::shared_ptr<star::core::renderer::FrameData> frameData);
         Builder &setOffscreenPhase(star::core::renderer::RenderPhase *offscreenPhase);
         Builder &setTerrainShadowPhase(star::core::renderer::RenderPhase *terrainShadowPhase);
         Builder &setVolume(std::string sourceFilePath, std::string volumeDisplayName);
         Builder &setCamera(std::shared_ptr<star::StarCamera> camera);
         Builder &setAabbBounds(const std::array<glm::vec4, 2> &aabbBounds);
+        Builder &setFogType(Fog::Type type);
+        Builder &setFogInfo(FogInfo fogInfo);
+        Builder &setTransferNeighborHandle(star::Handle handle);
 
         std::unique_ptr<VolumeRenderPhase> build();
 
@@ -86,6 +89,9 @@ class VolumeRenderPhase : public star::core::renderer::RenderPhase
         std::string m_volumeDisplayName;
         std::shared_ptr<star::StarCamera> m_camera;
         std::array<glm::vec4, 2> m_aabbBounds{};
+        Fog::Type m_fogType = Fog::Type::sMarched;
+        FogInfo m_fogInfo{};
+        std::optional<star::Handle> m_transferNeighborHandle{std::nullopt};
     };
 
     virtual ~VolumeRenderPhase() = default;
@@ -183,11 +189,6 @@ class VolumeRenderPhase : public star::core::renderer::RenderPhase
         return computeRayAtCutoffDistanceBuffers[index];
     }
 
-    void setTransferNeighborHandle(star::Handle handle)
-    {
-        m_transferNeighborHandle = std::move(handle);
-    }
-
     FogInfo &getFogInfo()
     {
         return m_fogController->getFogInfo();
@@ -196,13 +197,13 @@ class VolumeRenderPhase : public star::core::renderer::RenderPhase
     {
         return m_fogController->getFogInfo();
     }
-    void setFogInfo(FogInfo newInfo)
-    {
-        m_fogController->setFogInfo(std::move(newInfo));
-    }
-    const std::vector<star::Handle> &getTimelineSemaphores() const
+    [[nodiscard]] const std::vector<star::Handle> &getTimelineSemaphores() const
     {
         return m_timelineSemaphores;
+    }
+    [[nodiscard]] const star::Handle &getVDBMaterial() const noexcept
+    {
+        return m_vdbMaterial;
     }
 
     void setShaderFlag(render_system::fog::MarchShaderFlags flag, bool state) noexcept;
@@ -229,8 +230,8 @@ class VolumeRenderPhase : public star::core::renderer::RenderPhase
     star::core::renderer::RenderingContext m_renderingContext = star::core::renderer::RenderingContext();
     star::Handle cameraShaderInfo, vdbInfoFog, screenSizedRandomTexture;
     std::shared_ptr<FogInfoController> m_fogController;
-    std::unique_ptr<star::StarShaderInfo> m_staticShaderInfo{nullptr}, m_dynamicShaderInfo{nullptr},
-        m_shadowShaderInfo{nullptr}, m_sceneDepthShaderInfo{nullptr};
+    std::unique_ptr<star::StarShaderInfo> m_dynamicShaderInfo{nullptr}, m_shadowShaderInfo{nullptr},
+        m_sceneDepthShaderInfo{nullptr};
     std::unique_ptr<star::StarShaderInfo> m_shadowDepthShaderInfo{nullptr};
 
     // TODO: Remove
@@ -244,8 +245,10 @@ class VolumeRenderPhase : public star::core::renderer::RenderPhase
     /// @brief Frame-in-flight ray storage buffers owned by the engine's buffer manager. Handles stay stable even if
     /// manager storage reallocates; resolve through m_bufferManager when a Vulkan handle is needed.
     std::vector<star::Handle> m_activeRayStorage;
+    star::Handle m_vdbMaterial;
     star::core::device::manager::Buffer *m_bufferManager{nullptr};
     star::core::device::manager::Image *m_imageManager{nullptr};
+    star::core::device::manager::Material *m_materialManager{nullptr};
     uint32_t transferQueueFamilyIndex{0};
     std::optional<star::Handle> m_transferNeighborHandle{std::nullopt};
     std::unique_ptr<vk::PipelineLayout> computePipelineLayout = std::unique_ptr<vk::PipelineLayout>();
@@ -271,6 +274,9 @@ class VolumeRenderPhase : public star::core::renderer::RenderPhase
     /// @brief Resolve this frame's ray storage buffer through the manager.
     vk::Buffer activeRayStorageBuffer(size_t index) const;
 
+    /// @brief Descriptor sets owned by the VDB material (pipeline sets 0-1), or nullptr if not built yet.
+    [[nodiscard]] star::StarShaderInfo *vdbShaderInfo() const;
+
     static std::vector<std::pair<vk::DescriptorType, const uint32_t>> getDescriptorRequests(
         const int &numFramesInFlight);
 
@@ -287,8 +293,6 @@ class VolumeRenderPhase : public star::core::renderer::RenderPhase
     void updateDependentData(star::core::device::DeviceContext &context, const uint8_t &frameInFlightIndex);
 
     /// @brief Re-resolve the offscreen and terrain-shadow color/depth textures from the Image manager.
-    /// @details Writes the derived m_renderingContext (the base RenderPhase member is shadowed). Safe to call
-    /// repeatedly; each frame-in-flight entry is overwritten.
     void cacheDependentImagePointers(star::core::device::manager::Image *imgManager);
 
     void updateRenderingContext(star::core::device::DeviceContext &context, const uint8_t &frameInFlightIndex);

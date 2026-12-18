@@ -83,15 +83,14 @@ void CreatePipelines::create()
     *outputs.dynamicShaderInfo = buildShaderInfo();
 
     assert(outputs.pipelineLayout != nullptr);
-    assert(inputs.staticComputeShaderInfo != nullptr);
-    assert(inputs.staticComputeShaderInfo->get() &&
+    assert(inputs.staticComputeShaderInfo != nullptr &&
            "shared static compute shader info must be built before distance pipelines");
 
     // The distance pipeline layout reuses the volume's shared static sets (0,1)
     // from staticComputeShaderInfo and appends the distance pass's own dynamic
     // set right after them. The dynamic set's baseSet is therefore the shared
     // static baseSet + the shared static set count -- derived, not hard-coded.
-    star::StarShaderInfo *staticInfo = inputs.staticComputeShaderInfo->get();
+    star::StarShaderInfo *staticInfo = inputs.staticComputeShaderInfo;
     const uint32_t dynamicBaseSet =
         staticInfo->getBaseSet() + static_cast<uint32_t>(staticInfo->getDescriptorSetLayouts().size());
     outputs.dynamicShaderInfo->get()->setBaseSet(dynamicBaseSet);
@@ -105,7 +104,7 @@ void CreatePipelines::create()
                               .setSize(sizeof(render_system::fog::ShaderPushInfo))
                               .setOffset(0)
                               .setStageFlags(vk::ShaderStageFlagBits::eCompute)}};
-    assembler.contributions.push_back({inputs.staticComputeShaderInfo->get(), /*primary=*/true});
+    assembler.contributions.push_back({staticInfo, /*primary=*/true});
     assembler.contributions.push_back({outputs.dynamicShaderInfo->get(), /*primary=*/true});
     *outputs.pipelineLayout = assembler();
 

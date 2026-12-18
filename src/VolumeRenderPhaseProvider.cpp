@@ -33,21 +33,17 @@ std::unique_ptr<star::core::renderer::RenderPhase> VolumeRenderPhaseProvider::bu
     auto *shadowPhase = phases.getPhase(m_shadowTerrainPhaseHandle);
     assert(shadowPhase != nullptr && "Terrain shadow phase must be defined before volume");
 
-    auto phase = VolumeRenderPhase::Builder(c, m_fogResources)
-                     .setInstanceManagers(m_infoManagerInstanceModel, m_infoManagerInstanceNormal)
-                     .setFrameData(m_frameData)
-                     .setOffscreenPhase(offscreenPhase)
-                     .setTerrainShadowPhase(shadowPhase)
-                     .setVolume(m_sourceFilePath, m_volumeDisplayName)
-                     .setCamera(m_camera)
-                     .setAabbBounds(m_aabbBounds)
-                     .build();
+    auto builder = VolumeRenderPhase::Builder(c, m_fogResources)
+                       .setInstanceManagers(m_infoManagerInstanceModel, m_infoManagerInstanceNormal)
+                       .setFrameData(m_frameData)
+                       .setOffscreenPhase(offscreenPhase)
+                       .setTerrainShadowPhase(shadowPhase)
+                       .setVolume(m_sourceFilePath, m_volumeDisplayName)
+                       .setCamera(m_camera)
+                       .setAabbBounds(m_aabbBounds)
+                       .setFogType(m_fogType)
+                       .setFogInfo(std::move(m_fogInfo))
+                       .setTransferNeighborHandle(m_transferNeighborHandle.value_or(star::Handle{}));
 
-    // apply the initial fog config the application threaded in before build()
-    phase->setFogInfo(std::move(m_fogInfo));
-    phase->setFogType(m_fogType);
-    if (m_transferNeighborHandle.has_value())
-        phase->setTransferNeighborHandle(m_transferNeighborHandle.value());
-
-    return phase;
+    return builder.build();
 }

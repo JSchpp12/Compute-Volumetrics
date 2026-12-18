@@ -26,6 +26,7 @@
 #include <star_terrain/rendering/TerrainShadowRenderPhase.hpp>
 #include <star_volume/data/FogData.hpp>
 #include <star_volume/io/VolumeFile.hpp>
+#include <star_volume/material/VolumeDataMaterial.hpp>
 #include <star_volume/transfer/VDBTransfer.hpp>
 
 #include <starlight/command/command_order/DeclarePass.hpp>
@@ -33,6 +34,9 @@
 #include <starlight/command/transfer/SubmitBufferTransfer.hpp>
 #include <starlight/command/transfer/SubmitTextureTransfer.hpp>
 #include <starlight/core/Exceptions.hpp>
+#include <starlight/core/device/DeviceContext.hpp>
+#include <starlight/core/device/managers/GraphicsContainer.hpp>
+#include <starlight/core/device/managers/Material.hpp>
 #include <starlight/core/device/managers/Pipeline.hpp>
 #include <starlight/core/device/managers/Semaphore.hpp>
 #include <starlight/core/device/system/event/ManagerRequest.hpp>
@@ -43,6 +47,7 @@
 #include <starlight/event/DescriptorPoolReady.hpp>
 #include <starlight/maker/buffer/MakeBuffer.hpp>
 #include <starlight/maker/texture/MakeTexture.hpp>
+#include <starlight/material/MaterialProvider.hpp>
 #include <starlight/wrappers/graphics/policies/SubmitDescriptorRequestsPolicy.hpp>
 
 #include <star_common/FrameTracker.hpp>
@@ -59,6 +64,22 @@
 #include <tuple>
 #include <utility>
 #include <vector>
+
+static star::Handle ResolveFrameDataHandle(const star::core::renderer::FrameData &frameData, const star::Handle &role,
+                                           uint8_t frameInFlight)
+{
+    const auto *resource = frameData.resource(role);
+    assert(resource != nullptr && "FrameData role was not registered");
+
+    if (const auto *driven = std::get_if<star::core::renderer::FrameData::DrivenBuffer>(resource))
+        return driven->controller->getHandle(frameInFlight);
+    if (const auto *borrowed = std::get_if<star::core::renderer::FrameData::BorrowedBuffer>(resource))
+        return borrowed->controller->getHandle(frameInFlight);
+    if (const auto *buffer = std::get_if<star::core::renderer::FrameData::BufferHandle>(resource))
+        return buffer->handleFor(frameInFlight);
+
+    return std::get<star::core::renderer::FrameData::TextureHandle>(*resource).handleFor(frameInFlight);
+}
 
 static std::optional<star::command_order::get_pass_info::GatheredPassInfo> GetTransferNeighborInfo(
     const star::core::CommandBus &cmdBus, const star::Handle &commandBuffer,
@@ -223,10 +244,10 @@ static std::vector<renderer::volume::VolumePipelineRecipe> MakeVariantPipelineRe
 
 VolumeRenderPhase::Builder &VolumeRenderPhase::Builder::setInstanceManagers(
     star::ManagerController::RenderResource::Buffer *instanceManagerInfo,
-    star::ManagerController::RenderResource::Buffer *instanceNormalInfo)
+    star::ManagerController::RenderResource::Buffer *instanceManagerNormal)
 {
     m_instanceManagerInfo = instanceManagerInfo;
-    m_instanceManagerNormal = instanceNormalInfo;
+    m_instanceManagerNormal = instanceManagerNormal;
     return *this;
 }
 
@@ -271,6 +292,25 @@ VolumeRenderPhase::Builder &VolumeRenderPhase::Builder::setAabbBounds(const std:
     return *this;
 }
 
+VolumeRenderPhase::Builder &VolumeRenderPhase::Builder::setFogType(Fog::Type type)
+{
+    m_fogType = type;
+    return *this;
+}
+
+VolumeRenderPhase::Builder &VolumeRenderPhase::Builder::setFogInfo(FogInfo fogInfo)
+{
+    m_fogInfo = std::move(fogInfo);
+    return *this;
+}
+
+VolumeRenderPhase::Builder &VolumeRenderPhase::Builder::setTransferNeighborHandle(star::Handle handle)
+{
+    m_transferNeighborHandle =
+        handle.isInitialized() ? std::optional<star::Handle>(std::move(handle)) : std::nullopt;
+    return *this;
+}
+
 std::unique_ptr<VolumeRenderPhase> VolumeRenderPhase::Builder::build()
 {
     auto &c = m_context;
@@ -306,7 +346,6 @@ std::unique_ptr<VolumeRenderPhase> VolumeRenderPhase::Builder::build()
     const auto shadowMapRole = star::core::renderer::roleHandle(data_roles::TerrainShadowMap);
     const auto shadowDepthRole = star::core::renderer::roleHandle(data_roles::TerrainShadowDepthRaw);
 
-    const auto staticInfo = star::core::renderer::shaderInfoHandle("Static");
     const auto dynamicInfo = star::core::renderer::shaderInfoHandle("Dynamic");
     const auto shadowInfo = star::core::renderer::shaderInfoHandle("Shadow");
     const auto depthSceneInfo = star::core::renderer::shaderInfoHandle("DepthScene");
@@ -317,11 +356,14 @@ std::unique_ptr<VolumeRenderPhase> VolumeRenderPhase::Builder::build()
     phase->m_cmdBus = &c.getCmdBus();
     phase->m_bufferManager = &c.getBufferManager();
     phase->m_imageManager = &c.getImageManager();
+    phase->m_materialManager = &c.getGraphicsManagers().materialManager;
     phase->m_frameData = m_frameData;
     phase->m_cameraRole = star::core::renderer::roleHandle(star::core::renderer::frame_roles::Camera);
 
     phase->m_offscreenPhase = m_offscreenPhase;
     phase->m_terrainShadowPhase = m_terrainShadowPhase;
+    phase->currentFogType = m_fogType;
+    phase->m_transferNeighborHandle = m_transferNeighborHandle;
 
     phase->m_timelineSemaphores = CreateSemaphores(c.getEventBus(), c.frameTracker());
 
@@ -329,7 +371,7 @@ std::unique_ptr<VolumeRenderPhase> VolumeRenderPhase::Builder::build()
         VolumeRenderPhase::getDescriptorRequests(numFramesInFlight));
     submitter->init(c.getEventBus());
 
-    phase->m_fogController = std::make_shared<FogInfoController>();
+    phase->m_fogController = std::make_shared<FogInfoController>(std::move(m_fogInfo));
     phase->m_volumeFrameData = std::make_shared<star::core::renderer::FrameData>();
     phase->m_volumeFrameData->add(phase->m_fogController,
                                   star::core::renderer::roleHandle(renderer::volume::frame_roles::Fog));
@@ -403,20 +445,13 @@ std::unique_ptr<VolumeRenderPhase> VolumeRenderPhase::Builder::build()
 
     auto builder = star::core::renderer::DescriptorRecipe::Builder(
         c.getEventBus(), c, star::event::DescriptorPoolReady::GetUniqueTypeName());
-    builder.setShaderInfoOut(staticInfo, &phase->m_staticShaderInfo, /*baseSet=*/0);
     {
-        assert(m_terrainShadowPhase != nullptr && "Terrain shadow phase must be provided");
-        auto *shadowPhase = m_terrainShadowPhase;
+        assert(phase->m_terrainShadowPhase != nullptr && "Terrain shadow phase must be provided");
+        auto *shadowPhase = phase->m_terrainShadowPhase;
         phase->m_volumeFrameData->add(
             star::core::renderer::FrameData::TextureHandle{shadowPhase->getRenderTargets().depthHandles(),
                                                            vk::ImageLayout::eShaderReadOnlyOptimal},
             shadowMapRole);
-        {
-            const star::Handle shadowRole =
-                star::core::renderer::roleHandle(star::terrain::rendering::data_roles::ShadowLightProjections);
-            builder.addBinding(shadowPhase->getFrameData(), 1, 6, shadowRole, vk::DescriptorType::eUniformBuffer,
-                               vk::ShaderStageFlagBits::eCompute);
-        }
 
         // Non-compare (raw) sun depth for the transmittance pass's rayInit depth test.
         // Same shadow depth images as shadowMapRole, but with a non-compare sampler for
@@ -430,13 +465,13 @@ std::unique_ptr<VolumeRenderPhase> VolumeRenderPhase::Builder::build()
 
     {
         phase->m_volumeFrameData->add(
-            star::core::renderer::FrameData::TextureHandle{m_offscreenPhase->getRenderTargets().depthHandles(),
+            star::core::renderer::FrameData::TextureHandle{phase->m_offscreenPhase->getRenderTargets().depthHandles(),
                                                            vk::ImageLayout::eShaderReadOnlyOptimal},
             depthRole);
     }
     {
         phase->m_volumeFrameData->add(
-            star::core::renderer::FrameData::TextureHandle{m_offscreenPhase->getRenderTargets().colorHandles(),
+            star::core::renderer::FrameData::TextureHandle{phase->m_offscreenPhase->getRenderTargets().colorHandles(),
                                                            vk::ImageLayout::eGeneral, vk::Format::eR8G8B8A8Unorm},
             colorRole);
     }
@@ -451,38 +486,9 @@ std::unique_ptr<VolumeRenderPhase> VolumeRenderPhase::Builder::build()
     auto transmittancePipelineRecipes =
         MakeVariantPipelineRecipes(c, transmittanceVariants, phase->m_pipelines.transmittance);
 
-    // staticInfo owns pipeline sets 0-1 (baseSet 0, declared above). Set/binding
-    // numbers below match layout(set = N, binding = M) in the volume shaders.
-    builder
-        .addBinding(phase->m_volumeFrameData, 0, 0, screenRandomTexRole, vk::DescriptorType::eStorageImage,
-                    vk::ShaderStageFlagBits::eCompute)
-        .addBinding(phase->m_volumeFrameData, 0, 1, vdbRole, vk::DescriptorType::eStorageBuffer,
-                    vk::ShaderStageFlagBits::eCompute)
-        .addBinding(phase->m_volumeFrameData, 0, 2, cameraExtraRole, vk::DescriptorType::eUniformBuffer,
-                    vk::ShaderStageFlagBits::eCompute)
-        .addBinding(phase->m_volumeFrameData, 0, 3, activeRayRole, vk::DescriptorType::eStorageBuffer,
-                    vk::ShaderStageFlagBits::eCompute)
-        .addBinding(phase->m_volumeFrameData, 0, 4, transmittanceResources.noiseRole, vk::DescriptorType::eStorageImage,
-                    vk::ShaderStageFlagBits::eCompute)
-        .addBinding(phase->m_frameData, 1, 0,
-                    star::core::renderer::roleHandle(star::core::renderer::frame_roles::Camera),
-                    vk::DescriptorType::eUniformBuffer, vk::ShaderStageFlagBits::eCompute)
-        .addBinding(phase->m_frameData, 1, 1,
-                    star::core::renderer::roleHandle(star::core::renderer::frame_roles::LightInfo),
-                    vk::DescriptorType::eUniformBuffer, vk::ShaderStageFlagBits::eCompute)
-        .addBinding(phase->m_frameData, 1, 2,
-                    star::core::renderer::roleHandle(star::core::renderer::frame_roles::LightList),
-                    vk::DescriptorType::eStorageBuffer, vk::ShaderStageFlagBits::eCompute)
-        .addBinding(phase->m_volumeFrameData, 1, 3,
-                    star::core::renderer::roleHandle(renderer::volume::frame_roles::InstanceModel),
-                    vk::DescriptorType::eUniformBuffer, vk::ShaderStageFlagBits::eCompute)
-        .addBinding(phase->m_volumeFrameData, 1, 4,
-                    star::core::renderer::roleHandle(renderer::volume::frame_roles::InstanceNormal),
-                    vk::DescriptorType::eUniformBuffer, vk::ShaderStageFlagBits::eCompute)
-        .addBinding(phase->m_volumeFrameData, 1, 5,
-                    star::core::renderer::roleHandle(renderer::volume::frame_roles::Fog),
-                    vk::DescriptorType::eUniformBuffer, vk::ShaderStageFlagBits::eCompute)
-        .setShaderInfoOut(dynamicInfo, &phase->m_dynamicShaderInfo, /*baseSet=*/2)
+    // The VDB material owns pipeline sets 0-1 (set 0 globals, set 1 volume inputs). DescriptorRecipe below builds
+    // pipeline sets 2 and 3; set/binding numbers match layout(set = N, binding = M) in the volume shaders.
+    builder.setShaderInfoOut(dynamicInfo, &phase->m_dynamicShaderInfo, /*baseSet=*/2)
         .addBinding(phase->m_volumeFrameData, 2, 0, colorRole, vk::DescriptorType::eStorageImage,
                     vk::ShaderStageFlagBits::eCompute)
         .addBinding(phase->m_volumeFrameData, 2, 1, outputRole, vk::DescriptorType::eStorageImage,
@@ -511,14 +517,8 @@ std::unique_ptr<VolumeRenderPhase> VolumeRenderPhase::Builder::build()
         .addBinding(phase->m_volumeFrameData, 3, 2, transmittanceResources.mapSampledRole,
                     vk::DescriptorType::eCombinedImageSampler, vk::ShaderStageFlagBits::eCompute)
         .setOnShaderInfoReady(
-            [layoutRecipe =
-                 renderer::volume::ComputePipelineLayoutRecipe{
-                     .context = &c,
-                     .shaderInfos = {.staticInfo = {&phase->m_staticShaderInfo},
-                                     .dynamicInfo = {&phase->m_dynamicShaderInfo},
-                                     .depthInfo = {&phase->m_sceneDepthShaderInfo}},
-                     .validationInfos = {{&phase->m_shadowShaderInfo}, {&phase->m_shadowDepthShaderInfo}},
-                     .out = &phase->computePipelineLayout},
+            [phasePtr = phase.get(), noiseRole = transmittanceResources.noiseRole, numFrames = numFramesInFlight,
+             instanceManagerInfo = m_instanceManagerInfo, instanceManagerNormal = m_instanceManagerNormal,
              recipes =
                  std::vector<renderer::volume::VolumePipelineRecipe>{
                      {.context = &c,
@@ -552,8 +552,113 @@ std::unique_ptr<VolumeRenderPhase> VolumeRenderPhase::Builder::build()
                                                                               c.getCmdBus()),
                       .outHandle = &phase->m_pipelines.indirectDispatch},
                  },
-             variantRecipes = std::move(transmittancePipelineRecipes)](star::core::device::DeviceContext &) mutable {
+             variantRecipes = std::move(transmittancePipelineRecipes)](star::core::device::DeviceContext &ctx) mutable {
+                // The default descriptor pool only exists once DescriptorPoolReady has fired, which is the event
+                // running this callback. Build the VDB material and its descriptor sets here.
+                {
+                    const auto *noiseResource = phasePtr->m_volumeFrameData->resource(noiseRole);
+                    assert(noiseResource != nullptr && "Transmittance noise resource must be registered in frame data");
+                    const auto &noiseTexture = std::get<star::core::renderer::FrameData::TextureHandle>(*noiseResource);
+
+                    const auto shadowFrameData = phasePtr->m_terrainShadowPhase->getFrameData();
+                    assert(shadowFrameData != nullptr && "Terrain shadow phase must expose frame data");
+
+                    // The instance managers are owned by the Volume object and normally prepared in its prepRender,
+                    // which may run after this phase is built. Prepare them now (Controller::prepRender is
+                    // idempotent) so their per-frame handles can be bound into the material.
+                    instanceManagerInfo->prepRender(ctx, numFrames);
+                    instanceManagerNormal->prepRender(ctx, numFrames);
+
+                    const auto cameraRole = star::core::renderer::roleHandle(star::core::renderer::frame_roles::Camera);
+                    const auto lightInfoRole =
+                        star::core::renderer::roleHandle(star::core::renderer::frame_roles::LightInfo);
+                    const auto lightListRole =
+                        star::core::renderer::roleHandle(star::core::renderer::frame_roles::LightList);
+                    const auto instanceModelRole =
+                        star::core::renderer::roleHandle(renderer::volume::frame_roles::InstanceModel);
+                    const auto instanceNormalRole =
+                        star::core::renderer::roleHandle(renderer::volume::frame_roles::InstanceNormal);
+                    const auto fogRole = star::core::renderer::roleHandle(renderer::volume::frame_roles::Fog);
+                    const auto shadowProjectionsRole =
+                        star::core::renderer::roleHandle(star::terrain::rendering::data_roles::ShadowLightProjections);
+
+                    star::volume::VolumeDataMaterial::GlobalResources globals;
+                    globals.camera.reserve(numFrames);
+                    globals.lightInfo.reserve(numFrames);
+                    globals.lightList.reserve(numFrames);
+                    globals.instanceModel.reserve(numFrames);
+                    globals.instanceNormal.reserve(numFrames);
+                    globals.fog.reserve(numFrames);
+                    globals.shadowLightProjections.reserve(numFrames);
+                    for (uint8_t i = 0; i < numFrames; i++)
+                    {
+                        globals.camera.push_back(phasePtr->m_frameData->getController(cameraRole)->getHandle(i));
+                        globals.lightInfo.push_back(phasePtr->m_frameData->getController(lightInfoRole)->getHandle(i));
+                        globals.lightList.push_back(phasePtr->m_frameData->getController(lightListRole)->getHandle(i));
+                        globals.instanceModel.push_back(
+                            phasePtr->m_volumeFrameData->getController(instanceModelRole)->getHandle(i));
+                        globals.instanceNormal.push_back(
+                            phasePtr->m_volumeFrameData->getController(instanceNormalRole)->getHandle(i));
+                        globals.fog.push_back(phasePtr->m_volumeFrameData->getController(fogRole)->getHandle(i));
+                        globals.shadowLightProjections.push_back(
+                            ResolveFrameDataHandle(*shadowFrameData, shadowProjectionsRole, i));
+                    }
+
+                    star::MaterialProvider materialProvider{
+                        std::make_unique<star::volume::VolumeDataMaterial>(star::volume::VolumeDataMaterial::Resources{
+                            .globals = std::move(globals),
+                            .randomTexture = phasePtr->screenSizedRandomTexture,
+                            .vdbBuffer = phasePtr->vdbInfoFog,
+                            .cameraExtraBuffer = phasePtr->cameraShaderInfo,
+                            .activeRayStorage = phasePtr->m_activeRayStorage,
+                            .transmittanceNoiseTexture = noiseTexture.handleFor(0),
+                            .randomTextureLayout = vk::ImageLayout::eGeneral,
+                            .transmittanceNoiseLayout = noiseTexture.layout,
+                            .randomTextureViewFormat = RandomValueTexture<4>::SelectFormat(),
+                            .transmittanceNoiseViewFormat = noiseTexture.format,
+                        })};
+
+                    auto made = materialProvider.make(ctx);
+                    phasePtr->m_vdbMaterial = ctx.getGraphicsManagers().materialManager.submit(
+                        star::core::device::manager::MaterialRequest{std::move(made.material)});
+
+                    auto *material = dynamic_cast<star::volume::VolumeDataMaterial *>(
+                        ctx.getGraphicsManagers().materialManager.getMaterial(phasePtr->m_vdbMaterial));
+                    assert(material != nullptr && "VDB material must be registered in the material manager");
+
+                    star::StarDescriptorSetLayout::Builder globalLayoutBuilder;
+                    star::volume::VolumeDataMaterial::addGlobalSetLayoutTo(globalLayoutBuilder);
+                    star::StarDescriptorSetLayout::Builder volumeLayoutBuilder;
+                    star::volume::VolumeDataMaterial::addVolumeSetLayoutTo(volumeLayoutBuilder);
+                    std::shared_ptr<star::StarDescriptorSetLayout> globalLayout =
+                        globalLayoutBuilder.build(ctx.getDevice());
+                    std::shared_ptr<star::StarDescriptorSetLayout> volumeLayout =
+                        volumeLayoutBuilder.build(ctx.getDevice());
+
+                    const star::Handle defaultPoolHandle{
+                        .type = star::common::HandleTypeRegistry::instance().getTypeGuaranteedExist(
+                            star::core::device::manager::GetDescriptorPoolTypeName),
+                        .id = 0};
+                    auto *defaultPool = ctx.getDescriptorPoolManager().get(defaultPoolHandle)->pool.get();
+                    assert(defaultPool != nullptr && "Default descriptor pool must exist");
+
+                    auto materialShaderInfoBuilder =
+                        star::StarShaderInfo::Builder(ctx.getDeviceID(), ctx.getDevice(), *defaultPool, numFrames,
+                                                      &ctx.getBufferManager(), &ctx.getImageManager());
+                    materialShaderInfoBuilder.addSetLayout(std::move(globalLayout));
+                    materialShaderInfoBuilder.addSetLayout(std::move(volumeLayout));
+                    material->prepRender(ctx, numFrames, materialShaderInfoBuilder, star::Handle{});
+                }
+
                 // build all layouts
+                renderer::volume::ComputePipelineLayoutRecipe layoutRecipe{
+                    .context = &ctx,
+                    .shaderInfos = {.staticInfo = {phasePtr->vdbShaderInfo()},
+                                    .dynamicInfo = {phasePtr->m_dynamicShaderInfo.get()},
+                                    .depthInfo = {phasePtr->m_sceneDepthShaderInfo.get()}},
+                    .validationInfos = {{phasePtr->m_shadowShaderInfo.get()},
+                                        {phasePtr->m_shadowDepthShaderInfo.get()}},
+                    .out = &phasePtr->computePipelineLayout};
                 layoutRecipe();
 
                 // apply shared layout across all recipes provided
@@ -567,31 +672,34 @@ std::unique_ptr<VolumeRenderPhase> VolumeRenderPhase::Builder::build()
                     recipe.layout = &layout;
                     recipe();
                 }
+
+                renderer::volume::ContainerRenderResourceData pipelineData{
+                    .inputs{.fogController = phasePtr->m_fogController.get(),
+                            .aabbInfoBuffers = &phasePtr->aabbInfoBuffers,
+                            .offscreenRenderToColors = &phasePtr->m_offscreenPhase->getRenderTargets().colorHandles(),
+                            .offscreenRenderToDepths = &phasePtr->m_offscreenPhase->getRenderTargets().depthHandles(),
+                            .instanceManagerInfo = phasePtr->m_volumeFrameData->getController(
+                                star::core::renderer::roleHandle(renderer::volume::frame_roles::InstanceModel)),
+                            .instanceNormalInfo = phasePtr->m_volumeFrameData->getController(
+                                star::core::renderer::roleHandle(renderer::volume::frame_roles::InstanceNormal)),
+                            .globalInfoBuffers = phasePtr->m_frameData->getController(
+                                star::core::renderer::roleHandle(star::core::renderer::frame_roles::Camera)),
+                            .globalLightInfo = phasePtr->m_frameData->getController(
+                                star::core::renderer::roleHandle(star::core::renderer::frame_roles::LightInfo)),
+                            .globalLightList = phasePtr->m_frameData->getController(
+                                star::core::renderer::roleHandle(star::core::renderer::frame_roles::LightList)),
+                            .cameraShaderInfo = &phasePtr->cameraShaderInfo,
+                            .vdbInfoFog = &phasePtr->vdbInfoFog,
+                            .randomValueTexture = &phasePtr->screenSizedRandomTexture},
+                    .outputs{.computeRayDistBuffers = &phasePtr->computeRayDistanceBuffers,
+                             .computeRayAtCutoffBuffer = &phasePtr->computeRayAtCutoffDistanceBuffers}};
+
+                auto *staticShaderInfo = phasePtr->vdbShaderInfo();
+                assert(staticShaderInfo != nullptr &&
+                       "VDB material shader info must be built before distance pipelines");
+                phasePtr->m_distanceComputer.prepRender(ctx, pipelineData, *staticShaderInfo);
             })
         .build();
-
-    renderer::volume::ContainerRenderResourceData pipelineData{
-        .inputs{.fogController = phase->m_fogController.get(),
-                .aabbInfoBuffers = &phase->aabbInfoBuffers,
-                .offscreenRenderToColors = &m_offscreenPhase->getRenderTargets().colorHandles(),
-                .offscreenRenderToDepths = &m_offscreenPhase->getRenderTargets().depthHandles(),
-                .instanceManagerInfo = phase->m_volumeFrameData->getController(
-                    star::core::renderer::roleHandle(renderer::volume::frame_roles::InstanceModel)),
-                .instanceNormalInfo = phase->m_volumeFrameData->getController(
-                    star::core::renderer::roleHandle(renderer::volume::frame_roles::InstanceNormal)),
-                .globalInfoBuffers = phase->m_frameData->getController(
-                    star::core::renderer::roleHandle(star::core::renderer::frame_roles::Camera)),
-                .globalLightInfo = phase->m_frameData->getController(
-                    star::core::renderer::roleHandle(star::core::renderer::frame_roles::LightInfo)),
-                .globalLightList = phase->m_frameData->getController(
-                    star::core::renderer::roleHandle(star::core::renderer::frame_roles::LightList)),
-                .cameraShaderInfo = &phase->cameraShaderInfo,
-                .vdbInfoFog = &phase->vdbInfoFog,
-                .randomValueTexture = &phase->screenSizedRandomTexture},
-        .outputs{.computeRayDistBuffers = &phase->computeRayDistanceBuffers,
-                 .computeRayAtCutoffBuffer = &phase->computeRayAtCutoffDistanceBuffers}};
-
-    phase->m_distanceComputer.prepRender(c, pipelineData, &phase->m_staticShaderInfo);
 
     phase->m_commandBuffer = c.getManagerCommandBuffer().submit(
         star::core::device::manager::ManagerCommandBuffer::Request{
@@ -744,7 +852,7 @@ void VolumeRenderPhase::recordCommands(vk::CommandBuffer &commandBuffer, const s
         .transferWillBeRunThisFrame = tNeighbor.has_value() ? tNeighbor.value().isTriggeredThisFrame : false};
     tInfo.depthPassWillRun = (m_pipeInfo.fogType == Fog::Type::sMarched);
 
-    m_pipeInfo.staticShaderInfo = m_staticShaderInfo.get();
+    m_pipeInfo.staticShaderInfo = vdbShaderInfo();
     m_pipeInfo.colorOnlyShaderInfo = m_dynamicShaderInfo.get();
     m_pipeInfo.distanceOnlyShaderInfo = m_distanceComputer.getDynamicShaderInfo();
     m_pipeInfo.transmittanceOnlyShaderInfo = m_shadowShaderInfo.get();
@@ -956,6 +1064,15 @@ vk::Semaphore VolumeRenderPhase::submitBuffer(star::StarCommandBuffer &buffer,
     return vk::Semaphore();
 }
 
+star::StarShaderInfo *VolumeRenderPhase::vdbShaderInfo() const
+{
+    if (m_materialManager == nullptr || !m_vdbMaterial.isInitialized())
+        return nullptr;
+
+    auto *material = m_materialManager->getMaterial(m_vdbMaterial);
+    return material != nullptr ? material->getShaderInfo() : nullptr;
+}
+
 vk::Buffer VolumeRenderPhase::activeRayStorageBuffer(const size_t index) const
 {
     assert(m_bufferManager != nullptr && "Buffer manager must be provided by the phase provider");
@@ -1025,7 +1142,11 @@ void VolumeRenderPhase::cleanupRender(star::common::IDeviceContext &context)
 
     m_chunkHandler.cleanupRender(c);
     m_distanceComputer.cleanupRender(c);
-    m_staticShaderInfo->cleanupRender(c.getDevice());
+    if (m_vdbMaterial.isInitialized())
+    {
+        if (auto *material = c.getGraphicsManagers().materialManager.getMaterial(m_vdbMaterial))
+            material->cleanupRender(c);
+    }
     m_dynamicShaderInfo->cleanupRender(c.getDevice());
     m_shadowShaderInfo->cleanupRender(c.getDevice());
     m_sceneDepthShaderInfo->cleanupRender(c.getDevice());

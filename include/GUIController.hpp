@@ -19,6 +19,7 @@ class StarScene;
 
 class Volume;
 class SkyboxController;
+class VolumeController;
 
 /// @brief Immediate-mode overlay. Its callbacks are the last phase's frameUpdate, which decides when edits land.
 class GUIController
@@ -28,17 +29,19 @@ class GUIController
     /// @brief Borrow the scene/volume/skybox controller plus a one-time snapshot of the skybox
     /// library; the overlay reads the snapshot directly every frame.
     GUIController(star::StarScene *scene, Volume *volume, SkyboxController *controller,
+                  VolumeController *volumeController,
                   std::span<const star::skybox::command::SkyboxRegistration> library)
-        : m_scene(scene), m_volume(volume), m_skyboxController(controller),
+        : m_scene(scene), m_volume(volume), m_skyboxController(controller), m_volumeController(volumeController),
           m_registrations(library.begin(), library.end())
     {
     }
     void draw();
 
   private:
-    star::StarScene *m_scene = nullptr;
-    Volume *m_volume = nullptr;
-    SkyboxController *m_skyboxController = nullptr;
+    star::StarScene *m_scene{nullptr};
+    Volume *m_volume{nullptr};
+    SkyboxController *m_skyboxController{nullptr};
+    VolumeController *m_volumeController{nullptr};
     std::vector<star::skybox::command::SkyboxRegistration> m_registrations;
 
     /// Drag ranges for the fog controls, as {min, max}.

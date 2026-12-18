@@ -11,11 +11,12 @@
 #include <cstdint>
 #include <device/StarDevice.hpp>
 #include <device/managers/GraphicsContainer.hpp>
-#include <memory>
+
 #include <star_common/Handle.hpp>
 #include <starlight/core/CommandBus.hpp>
+
+#include <memory>
 #include <vector>
-#include <vulkan/vulkan_handles.hpp>
 
 namespace renderer::distance
 {
@@ -35,7 +36,7 @@ struct CreatePipelines
         std::vector<star::StarBuffers::Buffer> *computeRayAtCutoffBuffers{nullptr};
         std::vector<star::Handle> *aabbInfoBuffers{nullptr};
         star::Handle *vdbInfo{nullptr};
-        std::unique_ptr<star::StarShaderInfo> *staticComputeShaderInfo{nullptr};
+        star::StarShaderInfo *staticComputeShaderInfo{nullptr};
     };
 
     struct Outputs
