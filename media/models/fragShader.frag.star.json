@@ -1,5 +1,0 @@
-{
-  "type": "frag",
-  "source": "fragShader.frag",
-  "prep": "copy"
-}

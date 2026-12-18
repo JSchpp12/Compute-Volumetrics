@@ -1,0 +1,4 @@
+{
+  "source": "shadow_cast.frag",
+  "prep": "copy"
+}

@@ -1,5 +1,0 @@
-{
-  "type": "vert",
-  "source": "extrudeNormals.vert",
-  "prep": "copy"
-}

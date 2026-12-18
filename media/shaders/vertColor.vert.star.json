@@ -1,5 +1,0 @@
-{
-  "type": "vert",
-  "source": "vertColor.vert",
-  "prep": "copy"
-}

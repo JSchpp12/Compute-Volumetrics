@@ -1,0 +1,4 @@
+{
+  "source": "basicTexture.frag",
+  "prep": "copy"
+}

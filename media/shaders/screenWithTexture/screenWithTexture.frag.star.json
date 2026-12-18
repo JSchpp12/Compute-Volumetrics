@@ -1,5 +1,0 @@
-{
-  "type": "frag",
-  "source": "screenWithTexture.frag",
-  "prep": "copy"
-}

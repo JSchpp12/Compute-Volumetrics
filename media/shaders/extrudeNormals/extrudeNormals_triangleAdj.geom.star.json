@@ -1,5 +1,0 @@
-{
-  "type": "geom",
-  "source": "extrudeNormals_triangleAdj.geom",
-  "prep": "copy"
-}

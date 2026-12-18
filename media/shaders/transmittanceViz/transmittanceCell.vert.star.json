@@ -1,5 +1,0 @@
-{
-  "type": "vert",
-  "source": "transmittanceCell.vert",
-  "prep": "copy"
-}

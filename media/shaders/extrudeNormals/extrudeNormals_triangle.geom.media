@@ -1,0 +1,4 @@
+{
+  "source": "extrudeNormals_triangle.geom",
+  "prep": "copy"
+}

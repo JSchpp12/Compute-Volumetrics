@@ -1,5 +1,0 @@
-{
-  "type": "frag",
-  "source": "skybox.frag",
-  "prep": "copy"
-}

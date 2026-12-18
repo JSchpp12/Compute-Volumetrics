@@ -1,0 +1,4 @@
+{
+  "source": "extrudeNormals.frag",
+  "prep": "copy"
+}

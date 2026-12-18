@@ -1,5 +1,0 @@
-{
-  "type": "vert",
-  "source": "debugCube.vert",
-  "prep": "copy"
-}
