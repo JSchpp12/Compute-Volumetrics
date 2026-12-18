@@ -4,7 +4,7 @@
 #include "StarCamera.hpp"
 #include "core/renderer/FrameData.hpp"
 #include "render_system/fog/FogRenderResourceFactory.hpp"
-#include "structs/FogInfo.hpp"
+#include <star_volume/struct/FogInfo.hpp>
 
 #include <starlight/core/renderer/IRenderPhaseProvider.hpp>
 
@@ -38,7 +38,7 @@ class VolumeRenderPhaseProvider : public star::core::renderer::IRenderPhaseProvi
     /// Initial fog configuration, set by the application before the provider is
     /// handed to the scene (the phase is not built yet). build() applies these
     /// to the phase's fog controller.
-    FogInfo &getFogInfo()
+    star::volume::FogInfo &getFogInfo()
     {
         return m_fogInfo;
     }
@@ -74,7 +74,7 @@ class VolumeRenderPhaseProvider : public star::core::renderer::IRenderPhaseProvi
     std::shared_ptr<star::StarCamera> m_camera;
     std::array<glm::vec4, 2> m_aabbBounds;
 
-    FogInfo m_fogInfo;
+    star::volume::FogInfo m_fogInfo;
     Fog::Type m_fogType = Fog::Type::sMarched;
     std::optional<star::Handle> m_transferNeighborHandle{std::nullopt};
 };

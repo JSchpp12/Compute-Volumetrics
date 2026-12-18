@@ -22,7 +22,7 @@ struct ImageMetrics
 {
     star::Light mainLight;
     VolumeInfo volumeInfo;
-    FogInfo controlInfo;
+    star::volume::FogInfo controlInfo;
     glm::vec3 camPosition;
     glm::vec3 camLookDir;
     std::string terrainName;

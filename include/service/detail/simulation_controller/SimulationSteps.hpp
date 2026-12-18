@@ -1,6 +1,6 @@
 #pragma once
 
-#include "structs/FogInfo.hpp"
+#include <star_volume/struct/FogInfo.hpp>
 
 namespace service::simulation_controller
 {
@@ -10,8 +10,8 @@ struct SimulationSteps
     {
         return numSteps == 0;
     }
-    FogInfo start;
-    FogInfo fogInfoChanges;
+    star::volume::FogInfo start;
+    star::volume::FogInfo fogInfoChanges;
     int numSteps = 0;
     
 };

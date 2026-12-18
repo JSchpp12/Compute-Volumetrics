@@ -1,6 +1,9 @@
 #pragma once
 
 #include "FogType.hpp"
+#include <star_volume/struct/ExpFogInfo.hpp>
+#include <star_volume/struct/LinearFogInfo.hpp>
+#include <star_volume/struct/MarchedFogInfo.hpp>
 
 #include <glm/glm.hpp>
 
@@ -20,34 +23,6 @@ struct CameraValues
     std::optional<float> rotateRelativeYDegrees;
 };
 
-/// @brief The linear-fog values the SimulationController writes to the volume's fog state.
-struct LinearFogValues
-{
-    float nearDist = 0.0f;
-    float farDist = 0.0f;
-};
-
-/// @brief The exponential-fog values the SimulationController writes to the volume's fog state.
-struct ExpFogValues
-{
-    float density = 0.0f;
-};
-
-/// @brief The marched-fog values the SimulationController writes to the volume's fog state.
-struct MarchedFogValues
-{
-    float defaultDensity = 0.0f;
-    float stepSizeDist = 0.0f;
-    float stepSizeDistLight = 0.0f;
-    float lightPropertyDirG = 0.0f;
-    float sigmaAbsorption = 0.0f;
-    float sigmaScattering = 0.0f;
-    float densityMultiplier = 0.0f;
-    float colorTransparencyCutoff = 0.0f;
-    float distanceTransparencyCutoff = 0.0f;
-    float lightExtinctionScale = 0.0f;
-};
-
 /// @brief The values a simulation stage update asks the SimulationController to set on the
 /// volume and the camera. The simulation logic never touches the volume or camera itself.
 struct SimulationValues
@@ -55,9 +30,9 @@ struct SimulationValues
     CameraValues camera;
     std::optional<Fog::Type> fogType;
     /// @brief Present while linear fog is the active ramp; exactly one fog block is set per update.
-    std::optional<LinearFogValues> linear;
-    std::optional<ExpFogValues> exponential;
-    std::optional<MarchedFogValues> marched;
+    std::optional<star::volume::LinearFogInfo> linear;
+    std::optional<star::volume::ExpFogInfo> exponential;
+    std::optional<star::volume::MarchedFogInfo> marched;
 
     bool hasFogParameters() const noexcept
     {

@@ -6,7 +6,8 @@
 #include "service/detail/image_metric_manager/ImageFilesInfo.hpp"
 #include "service/detail/image_metric_manager/SharedBufferWriteDistanceMaskPayload.hpp"
 #include "service/detail/image_metric_manager/SharedBufferWriteValidityMaskPayload.hpp"
-#include "structs/FogInfo.hpp"
+
+#include <star_volume/struct/FogInfo.hpp>
 
 #include <star_terrain/io/TerrainShapeInfoLoader.hpp>
 
@@ -22,7 +23,7 @@
 namespace service
 {
 static service::image_metric_manager::DistanceCalculationApproach MakeDistanceCalculationApproach(
-    const Fog::Type fogType, const FogInfo &fogInfo,
+    const Fog::Type fogType, const star::volume::FogInfo &fogInfo,
     std::shared_ptr<service::image_metric_manager::SharedBufferHandle> bufferHandle)
 {
     switch (fogType)

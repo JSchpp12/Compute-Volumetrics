@@ -2,7 +2,7 @@
 
 #ifdef STAR_ENABLE_PRESENTATION
 
-#include "structs/FogInfo.hpp"
+#include <star_volume/struct/FogInfo.hpp>
 
 #include <star_skybox/command/SkyboxTypes.hpp>
 
@@ -51,9 +51,9 @@ class GUIController
     static constexpr std::pair<float, float> k_signedUnitGUIRange{-1.0f, 1.0f};
 
     static void DrawFogSection(Volume &volume);
-    static void DrawLinearFogControls(LinearFogInfo &linear);
-    static void DrawExpFogControls(ExpFogInfo &exp);
-    static void DrawMarchedFogControls(MarchedFogInfo &marched);
+    static void DrawLinearFogControls(star::volume::LinearFogInfo &linear);
+    static void DrawExpFogControls(star::volume::ExpFogInfo &exp);
+    static void DrawMarchedFogControls(star::volume::MarchedFogInfo &marched);
 };
 
 #endif

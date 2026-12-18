@@ -38,9 +38,9 @@ class Simulation
     };
 
     Fog::Type selectNextFogType() const;
-    LinearFogValues linearValues(float t) const;
-    ExpFogValues expValues(float t) const;
-    MarchedFogValues marchedValues(float t) const;
+    star::volume::LinearFogInfo linearValues(float t) const;
+    star::volume::ExpFogInfo expValues(float t) const;
+    star::volume::MarchedFogInfo marchedValues(float t) const;
 
     SimulationData m_definition;
     ProgressTrackingInfo m_progress;
