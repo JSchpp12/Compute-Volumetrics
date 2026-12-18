@@ -5,6 +5,8 @@
 #include <starlight/core/helper/queue/QueueHelpers.hpp>
 #include <starlight/maker/buffer/MakeBuffer.hpp>
 
+using star::volume::to_shader::FinalizedInfo;
+
 std::unique_ptr<star::StarBuffers::Buffer> FogControlInfoTransfer::createStagingBuffer(
     star::core::device::StarDevice &device) const
 {

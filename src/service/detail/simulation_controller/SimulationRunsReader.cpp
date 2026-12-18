@@ -113,7 +113,7 @@ static star::volume::LinearFogInfo CalcSteps(const star::volume::LinearFogInfo &
 
 static star::volume::ExpFogInfo CalcSteps(const star::volume::ExpFogInfo &start, const star::volume::ExpFogInfo &stop)
 {
-    return {util::CalcDiff(start.density, stop.density)};
+    return {util::CalcDiff(start.visibilityDistance, stop.visibilityDistance)};
 }
 
 static star::volume::MarchedFogInfo CalcSteps(const star::volume::MarchedFogInfo &start,

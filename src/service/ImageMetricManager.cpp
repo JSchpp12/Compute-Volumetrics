@@ -1,5 +1,6 @@
 #include "service/ImageMetricManager.hpp"
 
+#include "FogShaderParameterCalculator.hpp"
 #include "FogType.hpp"
 #include "service/detail/image_metric_manager/DistanceCalculationApproach.hpp"
 #include "service/detail/image_metric_manager/FileWriteFunction.hpp"
@@ -29,7 +30,8 @@ static service::image_metric_manager::DistanceCalculationApproach MakeDistanceCa
     switch (fogType)
     {
     case Fog::Type::sExponential:
-        return service::image_metric_manager::ExponentialDistanceCalculator{fogInfo.expFogInfo.density};
+        return service::image_metric_manager::ExponentialDistanceCalculator{
+            FogShaderParameterCalculator{fogInfo}().expFog_density};
     case Fog::Type::sLinear:
         return service::image_metric_manager::LinearDistanceCalculator{fogInfo.linearInfo.nearDist,
                                                                        fogInfo.linearInfo.farDist};

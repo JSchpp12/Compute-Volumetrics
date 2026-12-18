@@ -268,7 +268,7 @@ std::shared_ptr<star::StarScene> Application::loadScene(star::core::device::Devi
             m_volume->getProvider().setFogType(Fog::Type::sLinear);
             m_volume->getProvider().getFogInfo().linearInfo.nearDist = 0.01f;
             m_volume->getProvider().getFogInfo().linearInfo.farDist = 16000.0f;
-            m_volume->getProvider().getFogInfo().expFogInfo.density = 0.005f;
+            m_volume->getProvider().getFogInfo().expFogInfo.visibilityDistance = 599.0f;
             m_volume->getProvider().getFogInfo().marchedInfo.setColorTransparencyCutoff(0.000001f);
             m_volume->getProvider().getFogInfo().marchedInfo.setDistanceTransparencyCutoff(0.000001f);
             m_volume->getProvider().getFogInfo().marchedInfo.setDensityMultiplier(0.1f);

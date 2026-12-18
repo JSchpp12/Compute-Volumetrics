@@ -42,10 +42,15 @@ SimulationValues Simulation::update()
             STAR_THROW("Controller does not contain any valid fog types");
         }
 
-        values.fogType = m_progress.fogType;
-        values.camera.viewDirection = controller.reset().viewDirection;
         m_progress.stepCounter = 0;
         m_isPrimed = true;
+
+        values.fogType = m_progress.fogType;
+        values.camera.viewDirection = controller.reset().viewDirection;
+        values.linear = linearValues(0.0f);
+        values.exponential = expValues(0.0f);
+        values.marched = marchedValues(0.0f);
+        return values;
     }
     else if (m_progress.stepCounter == m_definition.steps.numSteps - 1)
     {
@@ -170,14 +175,15 @@ Fog::Type Simulation::selectNextFogType() const
 star::volume::ExpFogInfo Simulation::expValues(float t) const
 {
     const auto &steps = m_definition.steps;
-    return star::volume::ExpFogInfo{steps.start.expFogInfo.density + t * steps.fogInfoChanges.expFogInfo.density};
+    return star::volume::ExpFogInfo{.visibilityDistance = steps.start.expFogInfo.visibilityDistance +
+                                                          t * steps.fogInfoChanges.expFogInfo.visibilityDistance};
 }
 
 star::volume::LinearFogInfo Simulation::linearValues(float t) const
 {
     const auto &steps = m_definition.steps;
     return star::volume::LinearFogInfo{steps.start.linearInfo.nearDist + t * steps.fogInfoChanges.linearInfo.nearDist,
-                         steps.start.linearInfo.farDist + t * steps.fogInfoChanges.linearInfo.farDist};
+                                       steps.start.linearInfo.farDist + t * steps.fogInfoChanges.linearInfo.farDist};
 }
 
 star::volume::MarchedFogInfo Simulation::marchedValues(float t) const
@@ -186,15 +192,16 @@ star::volume::MarchedFogInfo Simulation::marchedValues(float t) const
     const auto &start = steps.start.marchedInfo;
     const auto &change = steps.fogInfoChanges.marchedInfo;
     return star::volume::MarchedFogInfo{start.defaultDensity + t * change.defaultDensity,
-                          start.getSigmaAbsorption() + t * change.getSigmaAbsorption(),
-                          start.getSigmaScattering() + t * change.getSigmaScattering(),
-                          start.getLightPropertyDirG() + t * change.getLightPropertyDirG(),
-                          start.stepSizeDist + t * change.stepSizeDist,
-                          start.stepSizeDist_light + t * change.stepSizeDist_light,
-                          start.getDensityMultiplier() + t * change.getDensityMultiplier(),
-                          start.getColorTransparencyCutoff() + t * change.getColorTransparencyCutoff(),
-                          start.getDistanceTransparencyCutoff() + t * change.getDistanceTransparencyCutoff(),
-                          start.getLightExtinctionScale() + t * change.getLightExtinctionScale(),
-                          start.getShadowBias() + t * change.getShadowBias()};
+                                        start.getSigmaAbsorption() + t * change.getSigmaAbsorption(),
+                                        start.getSigmaScattering() + t * change.getSigmaScattering(),
+                                        start.getLightPropertyDirG() + t * change.getLightPropertyDirG(),
+                                        start.stepSizeDist + t * change.stepSizeDist,
+                                        start.stepSizeDist_light + t * change.stepSizeDist_light,
+                                        start.getDensityMultiplier() + t * change.getDensityMultiplier(),
+                                        start.getColorTransparencyCutoff() + t * change.getColorTransparencyCutoff(),
+                                        start.getDistanceTransparencyCutoff() +
+                                            t * change.getDistanceTransparencyCutoff(),
+                                        start.getLightExtinctionScale() + t * change.getLightExtinctionScale(),
+                                        start.getShadowBias() + t * change.getShadowBias()};
 }
 } // namespace service::simulation_controller

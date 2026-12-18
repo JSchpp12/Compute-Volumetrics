@@ -1,27 +1,20 @@
 #include "FogShaderParameterCalculator.hpp"
 
+#include <star_volume/util/to_shader/ExpFogCalculator.hpp>
+#include <star_volume/util/to_shader/LinearFogCalculator.hpp>
+#include <star_volume/util/to_shader/MarchedFogCalculator.hpp>
+
 #include <utility>
 
 FogShaderParameterCalculator::FogShaderParameterCalculator(star::volume::FogInfo fogInfo) : m_fogInfo(std::move(fogInfo))
 {
 }
 
-FinalizedInfo FogShaderParameterCalculator::operator()() const
+star::volume::to_shader::FinalizedInfo FogShaderParameterCalculator::operator()() const
 {
-    return FinalizedInfo{this->m_fogInfo.linearInfo.nearDist,
-                         this->m_fogInfo.linearInfo.farDist,
-                         this->m_fogInfo.expFogInfo.density,
-                         this->m_fogInfo.marchedInfo.defaultDensity,
-                         this->m_fogInfo.marchedInfo.getSigmaAbsorption(),
-                         this->m_fogInfo.marchedInfo.getSigmaScattering(),
-                         this->m_fogInfo.marchedInfo.getLightPropertyDirG(),
-                         this->m_fogInfo.marchedInfo.stepSizeDist,
-                         this->m_fogInfo.marchedInfo.stepSizeDist_light,
-                         this->m_fogInfo.marchedInfo.getDensityMultiplier(),
-                         this->m_fogInfo.marchedInfo.getColorTransparencyCutoff(),
-                         this->m_fogInfo.marchedInfo.getDistanceTransparencyCutoff(),
-                         this->m_fogInfo.marchedInfo.getLightExtinctionScale(),
-                         this->m_fogInfo.marchedInfo.getShadowBias(),
-                         25600,
-                         uint32_t(0)};
+    star::volume::to_shader::FinalizedInfo finalized;
+    (void)star::volume::to_shader::LinearFogCalculator{&this->m_fogInfo.linearInfo}(finalized);
+    (void)star::volume::to_shader::ExpFogCalculator{&this->m_fogInfo.expFogInfo}(finalized);
+    (void)star::volume::to_shader::MarchedFogCalculator{&this->m_fogInfo.marchedInfo}(finalized);
+    return finalized;
 }

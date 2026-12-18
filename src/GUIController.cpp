@@ -318,7 +318,8 @@ void GUIController::draw()
 void GUIController::DrawExpFogControls(star::volume::ExpFogInfo &exp)
 {
     ImGui::SeparatorText("Exponential Fog");
-    ImGui::DragFloat("Density", &exp.density, 0.00001f, k_expGUIRange.first, k_expGUIRange.second, "%.6f");
+    ImGui::DragFloat("Vis Distance", &exp.visibilityDistance, 1.0f, k_nonNegativeGUIRange.first,
+                     k_nonNegativeGUIRange.second, "%.3f");
 }
 
 #endif

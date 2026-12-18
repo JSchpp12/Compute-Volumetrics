@@ -45,7 +45,6 @@ class GUIController
     std::vector<star::skybox::command::SkyboxRegistration> m_registrations;
 
     /// Drag ranges for the fog controls, as {min, max}.
-    static constexpr std::pair<float, float> k_expGUIRange{0.000001f, 0.02f};
     static constexpr std::pair<float, float> k_nonNegativeGUIRange{0.0f, FLT_MAX};
     static constexpr std::pair<float, float> k_unitGUIRange{0.0f, 1.0f};
     static constexpr std::pair<float, float> k_signedUnitGUIRange{-1.0f, 1.0f};
