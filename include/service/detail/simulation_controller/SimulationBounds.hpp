@@ -1,13 +1,13 @@
 #pragma once
 
-#include "structs/FogInfo.hpp"
+#include <star_volume/struct/FogInfo.hpp>
 
 namespace service::simulation_controller
 {
 struct SimulationBounds
 {
-    FogInfo start;
-    FogInfo stop;
+    star::volume::FogInfo start;
+    star::volume::FogInfo stop;
     int numSteps;
 };
 } // namespace service::simulation_controller

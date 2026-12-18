@@ -1,0 +1,5 @@
+{
+  "type": "vert",
+  "source": "shadow_cast.vert",
+  "prep": "copy"
+}

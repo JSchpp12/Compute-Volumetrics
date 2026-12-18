@@ -1,0 +1,5 @@
+{
+  "type": "obj",
+  "source": "teapot-smooth.obj",
+  "prep": "copy"
+}

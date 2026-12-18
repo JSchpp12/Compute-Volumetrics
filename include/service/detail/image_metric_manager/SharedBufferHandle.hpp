@@ -1,7 +1,7 @@
 #pragma once
 
-#include "service/detail/image_metric_manager/CopyDstResources.hpp"
 #include "service/detail/image_metric_manager/HostVisibleStorage.hpp"
+#include <star_volume/render_system/CopyDstResources.hpp>
 
 #include <star_common/Handle.hpp>
 
@@ -16,7 +16,7 @@ namespace service::image_metric_manager
 class SharedBufferHandle
 {
   public:
-    SharedBufferHandle(HostVisibleStorage *pool, star::Handle handle, CopyDstResources resources,
+    SharedBufferHandle(HostVisibleStorage *pool, star::Handle handle, star::volume::render_system::CopyDstResources resources,
                        vk::Extent2D resolution, vk::Device device, vk::Semaphore copyDone, uint64_t copyDoneValue);
     SharedBufferHandle(const SharedBufferHandle &) = delete;
     SharedBufferHandle &operator=(const SharedBufferHandle &) = delete;
@@ -36,7 +36,7 @@ class SharedBufferHandle
 
   private:
     mutable std::mutex m_mappingMutex;
-    CopyDstResources m_resources;
+    star::volume::render_system::CopyDstResources m_resources;
     uint64_t m_copyDoneValue;
     vk::Extent2D m_resolution;
     star::Handle m_handle;

@@ -103,7 +103,7 @@ static void DrawTransmittanceVariantSelector(Volume &volume)
     }
 }
 
-void GUIController::DrawLinearFogControls(LinearFogInfo &linear)
+void GUIController::DrawLinearFogControls(star::volume::LinearFogInfo &linear)
 {
     ImGui::SeparatorText("Linear Fog");
     ImGui::DragFloat("Near Dist", &linear.nearDist, 0.1f, k_nonNegativeGUIRange.first, k_nonNegativeGUIRange.second,
@@ -112,9 +112,9 @@ void GUIController::DrawLinearFogControls(LinearFogInfo &linear)
                      "%.3f");
 }
 
-/// Values held privately by MarchedFogInfo are written back through their
+/// Values held privately by star::volume::MarchedFogInfo are written back through their
 /// setters so their clamping still applies.
-void GUIController::DrawMarchedFogControls(MarchedFogInfo &marched)
+void GUIController::DrawMarchedFogControls(star::volume::MarchedFogInfo &marched)
 {
     ImGui::SeparatorText("Marched Fog");
 
@@ -242,8 +242,10 @@ static void DrawShaderFlagControls(Volume &volume)
     ImGui::Unindent();
 }
 
-/// Selection only records the request; Application applies it on the next frame after the offscreen pass is
+/// @brief Selection only records the request; Application applies it on the next frame after the offscreen pass is
 /// triggered, so this callback must not touch the engine.
+/// @param controller
+/// @param entries
 static void DrawSkyboxSelector(SkyboxController &controller,
                                const std::vector<star::skybox::command::SkyboxRegistration> &entries)
 {
@@ -313,10 +315,11 @@ void GUIController::draw()
     ImGui::End();
 }
 
-void GUIController::DrawExpFogControls(ExpFogInfo &exp)
+void GUIController::DrawExpFogControls(star::volume::ExpFogInfo &exp)
 {
     ImGui::SeparatorText("Exponential Fog");
-    ImGui::DragFloat("Density", &exp.density, 0.00001f, k_expGUIRange.first, k_expGUIRange.second, "%.6f");
+    ImGui::DragFloat("Vis Distance", &exp.visibilityDistance, 1.0f, k_nonNegativeGUIRange.first,
+                     k_nonNegativeGUIRange.second, "%.3f");
 }
 
 #endif

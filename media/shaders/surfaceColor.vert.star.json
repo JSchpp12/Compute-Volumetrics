@@ -1,0 +1,5 @@
+{
+  "type": "vert",
+  "source": "surfaceColor.vert",
+  "prep": "copy"
+}

@@ -4,7 +4,7 @@
 #include "FogType.hpp"
 #include "Volume.hpp"
 #include "service/detail/image_metric_manager/ImageFilesInfo.hpp"
-#include "service/detail/image_metric_manager/VisibilityDistanceInfo.hpp"
+#include <star_volume/util/from_shader/VisibilityDistanceInfo.hpp>
 #include "service/detail/image_metric_manager/VolumeInfo.hpp"
 
 #include <star_terrain/file_data/CoverageInfo.hpp>
@@ -22,7 +22,7 @@ struct ImageMetrics
 {
     star::Light mainLight;
     VolumeInfo volumeInfo;
-    FogInfo controlInfo;
+    star::volume::FogInfo controlInfo;
     glm::vec3 camPosition;
     glm::vec3 camLookDir;
     std::string terrainName;
@@ -32,6 +32,6 @@ struct ImageMetrics
     star::terrain::rendering::ElevationType terrainRenderingType;
     ImageFilesInfo imageFilesInfo;
     star::skybox::SkyboxInfo skyboxInfo;
-    VisibilityDistanceInfo distanceMetrics;
+    star::volume::from_shader::VisibilityDistanceInfo distanceMetrics;
 };
 } // namespace service::image_metric_manager

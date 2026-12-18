@@ -298,7 +298,7 @@ VolumeRenderPhase::Builder &VolumeRenderPhase::Builder::setFogType(Fog::Type typ
     return *this;
 }
 
-VolumeRenderPhase::Builder &VolumeRenderPhase::Builder::setFogInfo(FogInfo fogInfo)
+VolumeRenderPhase::Builder &VolumeRenderPhase::Builder::setFogInfo(star::volume::FogInfo fogInfo)
 {
     m_fogInfo = std::move(fogInfo);
     return *this;

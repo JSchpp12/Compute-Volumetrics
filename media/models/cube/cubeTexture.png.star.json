@@ -1,0 +1,5 @@
+{
+  "type": "png",
+  "source": "cubeTexture.png",
+  "prep": "compress"
+}

@@ -1,6 +1,6 @@
 #include "service/detail/simulation_controller/Writer.hpp"
 
-#include "FogInfo_json.hpp"
+#include <star_volume/struct/FogInfo_json.hpp>
 
 #include <starlight/core/logging/LoggingFactory.hpp>
 

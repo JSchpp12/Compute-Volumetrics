@@ -1,0 +1,5 @@
+{
+  "type": "comp",
+  "source": "volume_precomputeLightTransmittance.comp",
+  "prep": "copy"
+}

@@ -172,29 +172,15 @@ void SimulationControllerService::apply(Volume &volume, star::StarCamera &camera
     auto &fogInfo = volume.getRenderer().getFogInfo();
     if (values.linear)
     {
-        const service::simulation_controller::LinearFogValues &linear = values.linear.value();
-        fogInfo.linearInfo.nearDist = linear.nearDist;
-        fogInfo.linearInfo.farDist = linear.farDist;
+        fogInfo.linearInfo = values.linear.value();
     }
     if (values.exponential)
     {
-        const service::simulation_controller::ExpFogValues &exponential = values.exponential.value();
-        fogInfo.expFogInfo.density = exponential.density;
+        fogInfo.expFogInfo = values.exponential.value();
     }
     if (values.marched)
     {
-        const service::simulation_controller::MarchedFogValues &marched = values.marched.value();
-        auto &marchedInfo = fogInfo.marchedInfo;
-        marchedInfo.defaultDensity = marched.defaultDensity;
-        marchedInfo.stepSizeDist = marched.stepSizeDist;
-        marchedInfo.stepSizeDist_light = marched.stepSizeDistLight;
-        marchedInfo.setLightPropertyDirG(marched.lightPropertyDirG);
-        marchedInfo.setSigmaAbsorption(marched.sigmaAbsorption);
-        marchedInfo.setSigmaScattering(marched.sigmaScattering);
-        marchedInfo.setDensityMultiplier(marched.densityMultiplier);
-        marchedInfo.setColorTransparencyCutoff(marched.colorTransparencyCutoff);
-        marchedInfo.setDistanceTransparencyCutoff(marched.distanceTransparencyCutoff);
-        marchedInfo.setLightExtinctionScale(marched.lightExtinctionScale);
+        fogInfo.marchedInfo = values.marched.value();
     }
 }
 

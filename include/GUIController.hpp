@@ -2,7 +2,7 @@
 
 #ifdef STAR_ENABLE_PRESENTATION
 
-#include "structs/FogInfo.hpp"
+#include <star_volume/struct/FogInfo.hpp>
 
 #include <star_skybox/command/SkyboxTypes.hpp>
 
@@ -45,15 +45,14 @@ class GUIController
     std::vector<star::skybox::command::SkyboxRegistration> m_registrations;
 
     /// Drag ranges for the fog controls, as {min, max}.
-    static constexpr std::pair<float, float> k_expGUIRange{0.000001f, 0.02f};
     static constexpr std::pair<float, float> k_nonNegativeGUIRange{0.0f, FLT_MAX};
     static constexpr std::pair<float, float> k_unitGUIRange{0.0f, 1.0f};
     static constexpr std::pair<float, float> k_signedUnitGUIRange{-1.0f, 1.0f};
 
     static void DrawFogSection(Volume &volume);
-    static void DrawLinearFogControls(LinearFogInfo &linear);
-    static void DrawExpFogControls(ExpFogInfo &exp);
-    static void DrawMarchedFogControls(MarchedFogInfo &marched);
+    static void DrawLinearFogControls(star::volume::LinearFogInfo &linear);
+    static void DrawExpFogControls(star::volume::ExpFogInfo &exp);
+    static void DrawMarchedFogControls(star::volume::MarchedFogInfo &marched);
 };
 
 #endif

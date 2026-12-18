@@ -1,0 +1,5 @@
+{
+  "type": "frag",
+  "source": "color.frag",
+  "prep": "copy"
+}

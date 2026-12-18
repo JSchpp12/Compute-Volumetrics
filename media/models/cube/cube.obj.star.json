@@ -1,0 +1,5 @@
+{
+  "type": "obj",
+  "source": "cube.obj",
+  "prep": "copy"
+}

@@ -1,10 +1,10 @@
 #include "service/detail/image_metric_manager/ImageMetrics_json.hpp"
 #include "service/detail/image_metric_manager/ImageMetrics.hpp"
 
-#include "FogInfo_json.hpp"
+#include <star_volume/struct/FogInfo_json.hpp>
 #include "FogType.hpp"
 #include "service/detail/image_metric_manager/ImageFilesInfo_json.hpp"
-#include "service/detail/image_metric_manager/VisibilityDistanceInfo_json.hpp"
+#include <star_volume/util/from_shader/VisibilityDistanceInfo_json.hpp>
 #include "service/detail/image_metric_manager/VolumeInfo.hpp"
 #include "service/detail/image_metric_manager/VolumeInfo_json.hpp"
 #include <star_skybox/json/SkyboxInfo_JSON.hpp>

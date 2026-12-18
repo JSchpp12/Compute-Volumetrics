@@ -1,16 +1,17 @@
 #pragma once
 
+#include "FogShaderParameterCalculator.hpp"
 #include "ManagerController_RenderResource_Buffer.hpp"
 #include "TransferRequest_Buffer.hpp"
-#include "structs/FogInfo.hpp"
+#include <star_volume/struct/FogInfo.hpp>
 
 #include <star_common/FrameTracker.hpp>
 
 class FogControlInfoTransfer : public star::TransferRequest::Buffer
 {
   public:
-    FogControlInfoTransfer(const FogInfo::FinalizedInfo &fogInfo, uint32_t computeQueueFamilyIndex)
-        : fogInfo(fogInfo), computeQueueFamilyIndex(computeQueueFamilyIndex)
+    FogControlInfoTransfer(FogShaderParameterCalculator calculator, uint32_t computeQueueFamilyIndex)
+        : calculator(std::move(calculator)), computeQueueFamilyIndex(computeQueueFamilyIndex)
     {
     }
     ~FogControlInfoTransfer() = default;
@@ -24,7 +25,7 @@ class FogControlInfoTransfer : public star::TransferRequest::Buffer
     void writeDataToStageBuffer(star::StarBuffers::Buffer &buffer) const override;
 
   private:
-    const FogInfo::FinalizedInfo fogInfo;
+    const FogShaderParameterCalculator calculator;
     const uint32_t computeQueueFamilyIndex;
 };
 
@@ -35,7 +36,7 @@ class FogInfoController : public star::ManagerController::RenderResource::Buffer
 
     virtual ~FogInfoController() = default;
 
-    FogInfoController(FogInfo currentFogInfo) : m_currentFogInfo(std::move(currentFogInfo))
+    FogInfoController(star::volume::FogInfo currentFogInfo) : m_currentFogInfo(std::move(currentFogInfo))
     {
     }
 
@@ -48,15 +49,15 @@ class FogInfoController : public star::ManagerController::RenderResource::Buffer
 
     std::unique_ptr<star::TransferRequest::Buffer> createTransferRequest(star::core::device::DeviceContext &context,
                                                                          uint8_t frameInFlightIndex) override;
-    FogInfo &getFogInfo()
+    star::volume::FogInfo &getFogInfo()
     {
         return m_currentFogInfo;
     }
-    const FogInfo &getFogInfo() const
+    const star::volume::FogInfo &getFogInfo() const
     {
         return m_currentFogInfo;
     }
-    void setFogInfo(FogInfo fogInfo)
+    void setFogInfo(star::volume::FogInfo fogInfo)
     {
         m_currentFogInfo = std::move(fogInfo);
     }
@@ -65,6 +66,6 @@ class FogInfoController : public star::ManagerController::RenderResource::Buffer
     bool doesFrameInFlightDataNeedUpdated(const star::common::FrameTracker &frameTracker) const override;
 
   private:
-    FogInfo m_currentFogInfo;
-    std::vector<FogInfo> m_lastFogInfo;
+    star::volume::FogInfo m_currentFogInfo;
+    std::vector<star::volume::FogInfo> m_lastFogInfo;
 };

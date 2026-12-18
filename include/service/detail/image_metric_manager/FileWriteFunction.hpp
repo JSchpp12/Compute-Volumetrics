@@ -1,10 +1,10 @@
 #pragma once
 
-#include "service/detail/image_metric_manager/DistanceCalculationApproach.hpp"
 #include "service/detail/image_metric_manager/ImageMetrics.hpp"
 #include "service/detail/image_metric_manager/SharedBufferHandle.hpp"
 
 #include <star_skybox/struct/SkyboxInfo.hpp>
+#include <star_volume/util/from_shader/DistanceCalculationResult.hpp>
 
 #include <starlight/virtual/StarCamera.hpp>
 
@@ -17,7 +17,7 @@ class FileWriteFunction
 {
   public:
     FileWriteFunction() = default;
-    FileWriteFunction(std::shared_ptr<SharedBufferHandle> bufferHandle, DistanceCalculationApproach calculationApproach,
+    FileWriteFunction(std::shared_ptr<service::image_metric_manager::SharedBufferHandle> bufferHandle,
                       const star::StarCamera &camera, const Volume &volume, star::Light light, std::string terrainName,
                       star::terrain::CoverageInfo terrainShapeInfo,
                       star::terrain::rendering::ElevationType terrainRenderingType, std::string volumeName,
@@ -30,12 +30,11 @@ class FileWriteFunction
   private:
     struct MetricWriteData
     {
-        std::shared_ptr<SharedBufferHandle> bufferHandle;
-        DistanceCalculationApproach calculationApproach;
+        std::shared_ptr<service::image_metric_manager::SharedBufferHandle> bufferHandle;
         ImageMetrics capturedMetricInfo;
     };
     std::unique_ptr<MetricWriteData> m_data = nullptr;
 
-    DistanceCalculationResult calculateDistanceMetrics() const;
+    star::volume::from_shader::DistanceCalculationResult calculateDistanceMetrics() const;
 };
 } // namespace service::image_metric_manager

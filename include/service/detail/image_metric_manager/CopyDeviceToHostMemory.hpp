@@ -1,7 +1,7 @@
 #pragma once
 
 #include "service/detail/image_metric_manager/CopyCmds.hpp"
-#include "service/detail/image_metric_manager/CopyDstResources.hpp"
+#include <star_volume/render_system/CopyDstResources.hpp>
 #include "service/detail/image_metric_manager/CopySrcResources.hpp"
 
 #include <starlight/core/device/DeviceContext.hpp>
@@ -36,7 +36,7 @@ class CopyDeviceToHostMemory
         m_srcResources = std::move(cpyResource);
     }
 
-    void setCopyDst(uint64_t signalValue, CopyDstResources cpyResource, star::Handle timelineRecordHandle,
+    void setCopyDst(uint64_t signalValue, star::volume::render_system::CopyDstResources cpyResource, star::Handle timelineRecordHandle,
                     star::core::device::manager::SemaphoreRecord *timelineRecord)
     {
         m_dstResources.signalValue = std::move(signalValue);

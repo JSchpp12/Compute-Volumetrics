@@ -42,10 +42,15 @@ SimulationValues Simulation::update()
             STAR_THROW("Controller does not contain any valid fog types");
         }
 
-        values.fogType = m_progress.fogType;
-        values.camera.viewDirection = controller.reset().viewDirection;
         m_progress.stepCounter = 0;
         m_isPrimed = true;
+
+        values.fogType = m_progress.fogType;
+        values.camera.viewDirection = controller.reset().viewDirection;
+        values.linear = linearValues(0.0f);
+        values.exponential = expValues(0.0f);
+        values.marched = marchedValues(0.0f);
+        return values;
     }
     else if (m_progress.stepCounter == m_definition.steps.numSteps - 1)
     {
@@ -167,40 +172,36 @@ Fog::Type Simulation::selectNextFogType() const
     return selected;
 }
 
-ExpFogValues Simulation::expValues(float t) const
+star::volume::ExpFogInfo Simulation::expValues(float t) const
 {
     const auto &steps = m_definition.steps;
-    return ExpFogValues{.density = steps.start.expFogInfo.density + t * steps.fogInfoChanges.expFogInfo.density};
+    return star::volume::ExpFogInfo{.visibilityDistance = steps.start.expFogInfo.visibilityDistance +
+                                                          t * steps.fogInfoChanges.expFogInfo.visibilityDistance};
 }
 
-LinearFogValues Simulation::linearValues(float t) const
+star::volume::LinearFogInfo Simulation::linearValues(float t) const
 {
     const auto &steps = m_definition.steps;
-    return LinearFogValues{.nearDist = steps.start.linearInfo.nearDist + t * steps.fogInfoChanges.linearInfo.nearDist,
-                           .farDist = steps.start.linearInfo.farDist + t * steps.fogInfoChanges.linearInfo.farDist};
+    return star::volume::LinearFogInfo{steps.start.linearInfo.nearDist + t * steps.fogInfoChanges.linearInfo.nearDist,
+                                       steps.start.linearInfo.farDist + t * steps.fogInfoChanges.linearInfo.farDist};
 }
 
-MarchedFogValues Simulation::marchedValues(float t) const
+star::volume::MarchedFogInfo Simulation::marchedValues(float t) const
 {
     const auto &steps = m_definition.steps;
-    return MarchedFogValues{
-        .defaultDensity = steps.start.marchedInfo.defaultDensity + t * steps.fogInfoChanges.marchedInfo.defaultDensity,
-        .stepSizeDist = steps.start.marchedInfo.stepSizeDist + t * steps.fogInfoChanges.marchedInfo.stepSizeDist,
-        .stepSizeDistLight =
-            steps.start.marchedInfo.stepSizeDist_light + t * steps.fogInfoChanges.marchedInfo.stepSizeDist_light,
-        .lightPropertyDirG = steps.start.marchedInfo.getLightPropertyDirG() +
-                             t * steps.fogInfoChanges.marchedInfo.getLightPropertyDirG(),
-        .sigmaAbsorption =
-            steps.start.marchedInfo.getSigmaAbsorption() + t * steps.fogInfoChanges.marchedInfo.getSigmaAbsorption(),
-        .sigmaScattering =
-            steps.start.marchedInfo.getSigmaScattering() + t * steps.fogInfoChanges.marchedInfo.getSigmaScattering(),
-        .densityMultiplier = steps.start.marchedInfo.getDensityMultiplier() +
-                             t * steps.fogInfoChanges.marchedInfo.getDensityMultiplier(),
-        .colorTransparencyCutoff = steps.start.marchedInfo.getColorTransparencyCutoff() +
-                                   t * steps.fogInfoChanges.marchedInfo.getColorTransparencyCutoff(),
-        .distanceTransparencyCutoff = steps.start.marchedInfo.getDistanceTransparencyCutoff() +
-                                      t * steps.fogInfoChanges.marchedInfo.getDistanceTransparencyCutoff(),
-        .lightExtinctionScale = steps.start.marchedInfo.getLightExtinctionScale() +
-                                t * steps.fogInfoChanges.marchedInfo.getLightExtinctionScale()};
+    const auto &start = steps.start.marchedInfo;
+    const auto &change = steps.fogInfoChanges.marchedInfo;
+    return star::volume::MarchedFogInfo{start.defaultDensity + t * change.defaultDensity,
+                                        start.getSigmaAbsorption() + t * change.getSigmaAbsorption(),
+                                        start.getSigmaScattering() + t * change.getSigmaScattering(),
+                                        start.getLightPropertyDirG() + t * change.getLightPropertyDirG(),
+                                        start.stepSizeDist + t * change.stepSizeDist,
+                                        start.stepSizeDist_light + t * change.stepSizeDist_light,
+                                        start.getDensityMultiplier() + t * change.getDensityMultiplier(),
+                                        start.getColorTransparencyCutoff() + t * change.getColorTransparencyCutoff(),
+                                        start.getDistanceTransparencyCutoff() +
+                                            t * change.getDistanceTransparencyCutoff(),
+                                        start.getLightExtinctionScale() + t * change.getLightExtinctionScale(),
+                                        start.getShadowBias() + t * change.getShadowBias()};
 }
 } // namespace service::simulation_controller

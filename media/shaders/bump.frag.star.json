@@ -1,0 +1,5 @@
+{
+  "type": "frag",
+  "source": "bump.frag",
+  "prep": "copy"
+}

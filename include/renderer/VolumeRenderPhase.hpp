@@ -13,7 +13,7 @@
 #include "render_system/fog/commands/Color.hpp"
 #include "render_system/fog/struct/PassInfo.hpp"
 #include "render_system/fog/struct/ShaderFlags.hpp"
-#include "structs/FogInfo.hpp"
+#include <star_volume/struct/FogInfo.hpp>
 
 #include <starlight/core/renderer/RenderPhase.hpp>
 #include <starlight/wrappers/graphics/StarCommandBuffer.hpp>
@@ -72,7 +72,7 @@ class VolumeRenderPhase : public star::core::renderer::RenderPhase
         Builder &setCamera(std::shared_ptr<star::StarCamera> camera);
         Builder &setAabbBounds(const std::array<glm::vec4, 2> &aabbBounds);
         Builder &setFogType(Fog::Type type);
-        Builder &setFogInfo(FogInfo fogInfo);
+        Builder &setFogInfo(star::volume::FogInfo fogInfo);
         Builder &setTransferNeighborHandle(star::Handle handle);
 
         std::unique_ptr<VolumeRenderPhase> build();
@@ -90,7 +90,7 @@ class VolumeRenderPhase : public star::core::renderer::RenderPhase
         std::shared_ptr<star::StarCamera> m_camera;
         std::array<glm::vec4, 2> m_aabbBounds{};
         Fog::Type m_fogType = Fog::Type::sMarched;
-        FogInfo m_fogInfo{};
+        star::volume::FogInfo m_fogInfo{};
         std::optional<star::Handle> m_transferNeighborHandle{std::nullopt};
     };
 
@@ -189,11 +189,11 @@ class VolumeRenderPhase : public star::core::renderer::RenderPhase
         return computeRayAtCutoffDistanceBuffers[index];
     }
 
-    FogInfo &getFogInfo()
+    star::volume::FogInfo &getFogInfo()
     {
         return m_fogController->getFogInfo();
     }
-    const FogInfo &getFogInfo() const
+    const star::volume::FogInfo &getFogInfo() const
     {
         return m_fogController->getFogInfo();
     }

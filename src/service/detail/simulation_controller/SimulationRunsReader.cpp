@@ -1,12 +1,12 @@
 #include "service/detail/simulation_controller/SimulationRunsReader.hpp"
 
-#include "FogInfo_json.hpp"
 #include "service/detail/simulation_controller/FogEnabler.hpp"
 #include "service/detail/simulation_controller/FogEnabler_json.hpp"
 #include "service/detail/simulation_controller/SimulationBounds.hpp"
 #include "service/detail/simulation_controller/camera_controller/Circle.hpp"
 #include "service/detail/simulation_controller/camera_controller/Circle_json.hpp"
 #include "util/Math.hpp"
+#include <star_volume/struct/FogInfo_json.hpp>
 
 #include <star_volume/io/VDBLibraryEntryReader.hpp>
 #include <star_volume/io/VDBLibraryReader.hpp>
@@ -105,17 +105,19 @@ static sim_controller::SelectedVolumeInfo ResolveSelectedVolume(const std::files
     }
 }
 
-static LinearFogInfo CalcSteps(const LinearFogInfo &start, const LinearFogInfo &stop)
+static star::volume::LinearFogInfo CalcSteps(const star::volume::LinearFogInfo &start,
+                                             const star::volume::LinearFogInfo &stop)
 {
     return {util::CalcDiff(start.nearDist, stop.nearDist), util::CalcDiff(start.farDist, stop.farDist)};
 }
 
-static ExpFogInfo CalcSteps(const ExpFogInfo &start, const ExpFogInfo &stop)
+static star::volume::ExpFogInfo CalcSteps(const star::volume::ExpFogInfo &start, const star::volume::ExpFogInfo &stop)
 {
-    return {util::CalcDiff(start.density, stop.density)};
+    return {util::CalcDiff(start.visibilityDistance, stop.visibilityDistance)};
 }
 
-static MarchedFogInfo CalcSteps(const MarchedFogInfo &start, const MarchedFogInfo &stop)
+static star::volume::MarchedFogInfo CalcSteps(const star::volume::MarchedFogInfo &start,
+                                              const star::volume::MarchedFogInfo &stop)
 {
     return {util::CalcDiff(start.defaultDensity, stop.defaultDensity),
             util::CalcDiff(start.getSigmaAbsorption(), stop.getSigmaAbsorption()),

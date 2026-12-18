@@ -13,5 +13,6 @@ CMakeUserPresets.json
 terrains/*
 outTerrains/*
 volumes/*
+demo/*
 test_scripts/*
 scenes/*

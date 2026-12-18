@@ -44,12 +44,12 @@ Light_Type createLightTypeStruct()
 }
 //globals
 //static data
-layout(rgba32f, set = 0, binding = 0) uniform readonly image2D randomTexture;
-layout(std430, set = 0, binding = 1) buffer PNanoVDBBuffer
+layout(rgba32f, set = 1, binding = 0) uniform readonly image2D randomTexture;
+layout(std430, set = 1, binding = 1) buffer PNanoVDBBuffer
 {
     uint pnanovdb_buf_data[];
 };
-layout(set = 0, binding = 2) uniform additionalTransformInfo
+layout(set = 1, binding = 2) uniform additionalTransformInfo
 {
     mat4 vdbWorldFromIndex; 
     mat4 indexFromVdbWorld;
@@ -61,43 +61,43 @@ layout(set = 0, binding = 2) uniform additionalTransformInfo
     float scale;
 }
 addCamInfo;
-layout(std430, set = 0, binding = 3) buffer RayStateBuffer
+layout(std430, set = 1, binding = 3) buffer RayStateBuffer
 {
     RayState activeData[];
 }
 rss;
-layout(std430, set = 0, binding = 4) buffer ActiveRayCounter
+layout(std430, set = 1, binding = 4) buffer ActiveRayCounter
 {
     uint activeCount;
 }
 rayTracker;
 // per-frame update data
-layout(set = 1, binding = 0) uniform GlobalUniformBufferObject
+layout(set = 0, binding = 0) uniform GlobalUniformBufferObject
 {
     mat4 proj;
     mat4 view;
     mat4 invView;
 }
 globalUbo;
-layout(set = 1, binding = 1) uniform GlobalLightInfo
+layout(set = 0, binding = 1) uniform GlobalLightInfo
 {
     int numLights;
 }
 lightInfo;
-layout(set = 1, binding = 2) readonly buffer GlobalLightBuffer
+layout(set = 0, binding = 2) readonly buffer GlobalLightBuffer
 {
     Light lights[];
 }
 lightList;
-layout(set = 1, binding = 3) uniform InstanceModelMatrix
+layout(set = 0, binding = 3) uniform InstanceModelMatrix
 {
     mat4 instanceModelMatrix[1024];
 };
-layout(set = 1, binding = 4) uniform InstanceInverseModelMatrix
+layout(set = 0, binding = 4) uniform InstanceInverseModelMatrix
 {
     mat4 instanceInverseMatrix[1024];
 };
-layout(set = 1, binding = 5) uniform FogControllerInfo
+layout(set = 0, binding = 5) uniform FogControllerInfo
 {
     float linearFog_nearDistance;
     float linearFog_farDistance;

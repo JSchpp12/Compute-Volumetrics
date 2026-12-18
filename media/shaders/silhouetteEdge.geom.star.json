@@ -1,0 +1,5 @@
+{
+  "type": "geom",
+  "source": "silhouetteEdge.geom",
+  "prep": "copy"
+}

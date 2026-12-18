@@ -5,10 +5,12 @@
 #include <starlight/core/helper/queue/QueueHelpers.hpp>
 #include <starlight/maker/buffer/MakeBuffer.hpp>
 
+using star::volume::to_shader::FinalizedInfo;
+
 std::unique_ptr<star::StarBuffers::Buffer> FogControlInfoTransfer::createStagingBuffer(
     star::core::device::StarDevice &device) const
 {
-    const vk::DeviceSize size = sizeof(FogInfo::FinalizedInfo);
+    const vk::DeviceSize size = sizeof(FinalizedInfo);
 
     star::StarBuffers::Buffer builtBuffer;
     const auto makeResult = star::maker::buffer::MakeBuffer(device)
@@ -40,7 +42,7 @@ std::unique_ptr<star::StarBuffers::Buffer> FogControlInfoTransfer::createFinal(
     for (const auto &index : transferQueueFamilyIndex)
         indices.push_back(index);
 
-    const vk::DeviceSize size = sizeof(FogInfo::FinalizedInfo);
+    const vk::DeviceSize size = sizeof(FinalizedInfo);
 
     star::StarBuffers::Buffer builtBuffer;
     const auto makeResult = star::maker::buffer::MakeBuffer(device)
@@ -73,8 +75,8 @@ void FogControlInfoTransfer::writeDataToStageBuffer(star::StarBuffers::Buffer &b
     buffer.map(&mapped);
 
     {
-        FogInfo::FinalizedInfo info = FogInfo::FinalizedInfo(this->fogInfo);
-        buffer.writeToBuffer(&info, mapped, sizeof(FogInfo::FinalizedInfo));
+        FinalizedInfo info = this->calculator();
+        buffer.writeToBuffer(&info, mapped, sizeof(FinalizedInfo));
     }
 
     buffer.flush();
@@ -98,7 +100,8 @@ std::unique_ptr<star::TransferRequest::Buffer> FogInfoController::createTransfer
                                                   star::Queue_Type::Tcompute)
             ->getParentQueueFamilyIndex();
 
-    return std::make_unique<FogControlInfoTransfer>(m_currentFogInfo.getInfo(), defaultQueueFamilyIndex);
+    return std::make_unique<FogControlInfoTransfer>(FogShaderParameterCalculator{m_currentFogInfo},
+                                                    defaultQueueFamilyIndex);
 }
 
 bool FogInfoController::doesFrameInFlightDataNeedUpdated(const star::common::FrameTracker &frameTracker) const
