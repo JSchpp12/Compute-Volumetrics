@@ -426,10 +426,14 @@ set(STARLIGHT_APP_BUILDER_SRC "${STARLIGHT_APP_BUILDER_DIR}/src")
 # NO_DEFAULT_PATH: only trust the managed install under STARLIGHT_APP_BUILDER_BIN.
 # Without it find_program also scans the system PATH and picks up a stale
 # user/global star_app_builder, silently skipping the fetch below.
+# NO_CACHE: the result derives from STARLIGHT_APP_BUILDER_DIR, so leave it out of
+# the cache and re-resolve on every configure.
+unset(STAR_APP_BUILDER_COMMAND CACHE)
 find_program(STAR_APP_BUILDER_COMMAND
 	NAMES star_app_builder
 	PATHS "${STARLIGHT_APP_BUILDER_BIN}"
 	NO_DEFAULT_PATH
+	NO_CACHE
 )
 
 if (STAR_APP_BUILDER_COMMAND)

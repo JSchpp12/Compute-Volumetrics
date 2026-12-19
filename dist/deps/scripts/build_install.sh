@@ -105,6 +105,19 @@ STAR_VCPKG_INSTALLED_DIR="${VCPKG_WORK_ROOT}/${COMPILER}/vcpkg_installed"
 mkdir -p "${VCPKG_DOWNLOADS}" "${VCPKG_WORK_ROOT}/vcpkg_cache" \
     "${STAR_VCPKG_INSTALLED_DIR}"
 
+# The media prep step (CMake's prepare_media target) runs the managed
+# StarlightAppBuilder, whose pip wheel embeds a native basisu executable.  The
+# default install lives at out/extern/StarlightAppBuilder inside the repository,
+# which is also the host's dev install and therefore contains a basisu compiled
+# against the host's glibc.  /app is bind-mounted, so without an override the
+# container finds that install, skips its own pip build, and media prep dies
+# with "GLIBC_2.xx not found (required by basisu)" on the older image glibc.
+# Keep a container-native install under the packaging work tree instead, so pip
+# compiles basisu against the image's toolchain and libc.  Like the vcpkg tree
+# it is compiler-specific and separated per distro by STAR_BUILD_TAG.
+STARLIGHT_APP_BUILDER_DIR="${VCPKG_WORK_ROOT}/${COMPILER}/StarlightAppBuilder"
+mkdir -p "${STARLIGHT_APP_BUILDER_DIR}"
+
 if [ -z "${BUILD_TYPES}" ]; then
     BUILD_TYPES="Release"
 fi
@@ -134,6 +147,7 @@ for BUILD_TYPE in ${BUILD_TYPES}; do
         -DVCPKG_INSTALLED_DIR="${STAR_VCPKG_INSTALLED_DIR}" \
         -DVCPKG_OVERLAY_TRIPLETS="${ROOT_DIR}/dist/deps/triplets" \
         -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
+        -DSTARLIGHT_APP_BUILDER_DIR="${STARLIGHT_APP_BUILDER_DIR}" \
         -DSTAR_PACKAGE_TARGET="${STAR_PACKAGE_TARGET}" \
         -DHEADLESS=ON \
         -DCMAKE_C_COMPILER="${CC}" \
