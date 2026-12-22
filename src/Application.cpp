@@ -15,7 +15,6 @@
 #include <starlight/ShaderResolver.hpp>
 #include <starlight/command/CreateLight.hpp>
 #include <starlight/command/CreateObject.hpp>
-#include <starlight/command/SaveSceneState.hpp>
 #include <starlight/command/command_order/TriggerPass.hpp>
 #include <starlight/command/detail/create_object/DeferredObjCreation.hpp>
 #include <starlight/command/headless_render_result_write/GetFileNameForFrame.hpp>
@@ -337,9 +336,6 @@ std::shared_ptr<star::StarScene> Application::loadScene(star::core::device::Devi
 
 void Application::shutdown(star::core::device::DeviceContext &context)
 {
-    auto cmd = star::command::SaveSceneState();
-    context.begin().set(cmd).submit();
-
     // Unsubscribe before the device's event bus is cleaned up.
     m_skyboxController.detachSkybox(context.getEventBus());
     m_volumeController.detachVolume(context.getEventBus());

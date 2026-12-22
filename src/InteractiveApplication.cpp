@@ -10,6 +10,7 @@
 #include <star_windowing/SwapChainRenderPhaseProvider.hpp>
 #include <star_windowing/command/CreateGui.hpp>
 #include <star_windowing/event/RequestSwapChainFromService.hpp>
+#include <starlight/command/SaveSceneState.hpp>
 #include <starlight/command/command_order/TriggerPass.hpp>
 #include <starlight/core/device/managers/Image.hpp>
 #include <starlight/core/json/glm_json.hpp>
@@ -185,6 +186,14 @@ void InteractiveApplication::frameUpdate(star::core::SystemContext &context)
     }
 
     updateTransmittanceViz(*m_mainScene->getCamera());
+}
+
+void InteractiveApplication::shutdown(star::core::device::DeviceContext &ctx)
+{
+    this->Application::shutdown(ctx);
+
+    auto cmd = star::command::SaveSceneState();
+    ctx.begin().set(cmd).submit();
 }
 
 void InteractiveApplication::initListeners(star::core::device::DeviceContext &context)

@@ -29,6 +29,8 @@ class InteractiveApplication : public Application,
 
     virtual void frameUpdate(star::core::SystemContext &context) override;
 
+    virtual void shutdown(star::core::device::DeviceContext &ctx) override;
+
   protected:
     virtual void initListeners(star::core::device::DeviceContext &context) override;
 

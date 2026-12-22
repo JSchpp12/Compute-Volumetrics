@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.26)
 project(compute_volumetrics
 	DESCRIPTION "Rendering application to compute fog"
 	LANGUAGES C CXX
-	VERSION 1.8.0
+	VERSION 1.8.1
 )
 
 option(BUILD_UNIT_TESTS "Build unit tests" OFF)
