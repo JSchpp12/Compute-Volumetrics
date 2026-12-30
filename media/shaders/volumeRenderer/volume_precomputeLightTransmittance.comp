@@ -1,6 +1,7 @@
 #version 450
 
 #include "struct_DispatchIndirectCommand.comp"
+
 layout(constant_id = 0) const uint NUM_SAMPLES = 1;
 layout(constant_id = 1) const uint RAND_TEXTURE_BREATH = 1;
 

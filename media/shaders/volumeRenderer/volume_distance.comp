@@ -6,7 +6,7 @@
 
 const uint DISTANCE_MODE_METERS = 1u << 0u;
 const uint DISTANCE_MODE_EXTINCTION_COEFFICIENT = 1u << 1u;
-layout(constant_id = 0) const uint USE_DISTANCE_MODE = 1;
+layout(constant_id = 0) const uint USE_DISTANCE_MODE = DISTANCE_MODE_METERS;
 
 layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
 #include "layout_pushConstants.comp"
@@ -161,6 +161,7 @@ bool forwardMarch(in pnanovdb_grid_handle_t grid, const uvec2 pixelCoord, const 
             }
         }
 
+        rayDistanceTraveled += ds;
         stepStart = stepEnd;
     }
 
@@ -189,8 +190,8 @@ void main()
     localRay.direction = vec4(rayState.direction.xyz, 0.0);
     bool isValid = false;
     float worldDistance = 0;
-    
-    if (USE_DISTANCE_MODE == DISTANCE_MODE_METERS)
+
+    if ((USE_DISTANCE_MODE & DISTANCE_MODE_METERS) != 0u)
     {
         isValid = forwardMarch(grid, uvec2(rayState.targetPixel), localRay, rayState.t0, rayState.tEnd,
                                inverseModelMatrix, fogInfo.marchedFog_sigmaAbsorption * scale,
