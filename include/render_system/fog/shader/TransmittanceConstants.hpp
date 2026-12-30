@@ -8,6 +8,7 @@ namespace render_system::fog::shader
 /// shader defaults.
 struct TransmittanceConstants
 {
+    /// How many rays to use per cell when sampling for the transmittance map
     std::optional<uint32_t> numRaySamples{std::nullopt};
     /// How many random texels each transmittance column spans in the shared noise texture.
     std::optional<uint32_t> randTextureBreath{std::nullopt};
