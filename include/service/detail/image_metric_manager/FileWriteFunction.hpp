@@ -1,10 +1,10 @@
 #pragma once
 
+#include "service/detail/image_metric_manager/DistanceCalculationResult.hpp"
 #include "service/detail/image_metric_manager/ImageMetrics.hpp"
 #include "service/detail/image_metric_manager/SharedBufferHandle.hpp"
 
 #include <star_skybox/struct/SkyboxInfo.hpp>
-#include <star_volume/util/from_shader/DistanceCalculationResult.hpp>
 
 #include <starlight/virtual/StarCamera.hpp>
 
@@ -35,6 +35,6 @@ class FileWriteFunction
     };
     std::unique_ptr<MetricWriteData> m_data = nullptr;
 
-    star::volume::from_shader::DistanceCalculationResult calculateDistanceMetrics() const;
+    DistanceCalculationResult calculateDistanceMetrics() const;
 };
 } // namespace service::image_metric_manager

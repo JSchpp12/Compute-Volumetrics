@@ -306,8 +306,7 @@ VolumeRenderPhase::Builder &VolumeRenderPhase::Builder::setFogInfo(star::volume:
 
 VolumeRenderPhase::Builder &VolumeRenderPhase::Builder::setTransferNeighborHandle(star::Handle handle)
 {
-    m_transferNeighborHandle =
-        handle.isInitialized() ? std::optional<star::Handle>(std::move(handle)) : std::nullopt;
+    m_transferNeighborHandle = handle.isInitialized() ? std::optional<star::Handle>(std::move(handle)) : std::nullopt;
     return *this;
 }
 
@@ -480,7 +479,6 @@ std::unique_ptr<VolumeRenderPhase> VolumeRenderPhase::Builder::build()
     const star::Handle colorMarchShaderHandle =
         render_system::fog::CreateVolumeComputeShader("volume_color.comp", c.getCmdBus());
 
-    // One pipeline per transmittance variant the plan describes; the variant set owns the out handles.
     const std::vector<render_system::fog::PipelineVariant> transmittanceVariants =
         m_fogResources.transmittancePipelineVariants(c.getCmdBus());
     auto transmittancePipelineRecipes =

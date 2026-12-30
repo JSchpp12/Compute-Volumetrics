@@ -13,18 +13,18 @@
 
 namespace service::image_metric_manager
 {
-static DistanceCalculationApproach MakeDistanceCalculationApproach(const ImageMetrics &metrics,
-                                                                   const SharedBufferHandle &bufferHandle,
-                                                                   const star::volume::to_shader::FinalizedInfo &finalized)
+static DistanceCalculationApproach MakeDistanceCalculationApproach(
+    const ImageMetrics &metrics, const SharedBufferHandle &bufferHandle,
+    const star::volume::to_shader::FinalizedInfo &finalized)
 {
     switch (metrics.type)
     {
     case Fog::Type::sExponential:
-        return star::volume::from_shader::ExponentialDistanceCalculator{finalized};
+        return ExponentialDistanceCalculator{finalized};
     case Fog::Type::sLinear:
-        return star::volume::from_shader::LinearDistanceCalculator{finalized};
+        return LinearDistanceCalculator{finalized};
     default:
-        return star::volume::from_shader::RayDistanceCalculator{
+        return RayDistanceCalculator{
             std::span<const float>{bufferHandle.getMappedRayDistanceData(), bufferHandle.getRayDistanceElementCount()},
             std::span<const uint32_t>{bufferHandle.getMappedRayAtCutoffDistData(),
                                       bufferHandle.getRayAtCutoffDistElementCount()}};
@@ -57,13 +57,12 @@ FileWriteFunction::FileWriteFunction(std::shared_ptr<service::image_metric_manag
 {
 }
 
-star::volume::from_shader::DistanceCalculationResult FileWriteFunction::calculateDistanceMetrics() const
+DistanceCalculationResult FileWriteFunction::calculateDistanceMetrics() const
 {
     assert(m_data != nullptr);
 
     const auto finalized = FogShaderParameterCalculator{m_data->capturedMetricInfo.controlInfo}();
-    const auto approach =
-        MakeDistanceCalculationApproach(m_data->capturedMetricInfo, *m_data->bufferHandle, finalized);
+    const auto approach = MakeDistanceCalculationApproach(m_data->capturedMetricInfo, *m_data->bufferHandle, finalized);
     return std::visit([](const auto &calculator) { return calculator(); }, approach);
 }
 

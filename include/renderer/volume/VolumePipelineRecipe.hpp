@@ -21,7 +21,7 @@ class VolumePipelineRecipe
     // make sure to set before operator()
     const vk::PipelineLayout *layout{nullptr};
     star::Handle *outHandle{nullptr};
-    std::function<void(star::command::pipeline::CreatePipeline &)> pipelineConstantsProvider = nullptr;
+    std::function<void(star::command::pipeline::CreatePipeline &)> pipelineConstantsProvider{nullptr};
 
     int operator()();
 
