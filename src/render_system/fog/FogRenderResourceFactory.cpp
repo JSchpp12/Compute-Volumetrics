@@ -7,6 +7,7 @@
 #include "render_system/fog/ConstantsFactory.hpp"
 #include "render_system/fog/DataRoles.hpp"
 #include "render_system/fog/ShaderFactory.hpp"
+#include "render_system/fog/shader/TransmittanceConstants.hpp"
 
 #include <starlight/command/transfer/SubmitTextureTransfer.hpp>
 #include <starlight/core/Exceptions.hpp>
@@ -197,8 +198,8 @@ std::vector<PipelineVariant> FogRenderResourceFactory::transmittancePipelineVari
     for (std::size_t i = 0; i < variants.size(); i++)
     {
         const TransmittanceVariant &variant = variants[i];
-        const TransmittanceConstants constants{.numRaySamples = variant.samples,
-                                               .randTextureBreath = resourcePolicies.transmittance.maxSamples};
+        const shader::TransmittanceConstants constants{.numRaySamples = variant.samples,
+                                                       .randTextureBreath = resourcePolicies.transmittance.maxSamples};
 
         star::core::logging::debug("Transmittance pipeline variant index ", i, " of ", variants.size(), " (name: '",
                                    variant.name, "'", i == 0 ? ", default" : "", ")");

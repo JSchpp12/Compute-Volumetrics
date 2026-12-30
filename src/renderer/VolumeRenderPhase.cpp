@@ -16,6 +16,7 @@
 #include "render_system/fog/PipelineVariantSet.hpp"
 #include "render_system/fog/ShaderFactory.hpp"
 #include "render_system/fog/TransmittanceMapConfig.hpp"
+#include "render_system/fog/shader/ColorConstants.hpp"
 #include "render_system/fog/util/CreateBuffers.hpp"
 #include "renderer/volume/ComputePipelineLayout.hpp"
 #include "renderer/volume/ContainerRenderResourceData.hpp"
@@ -532,8 +533,8 @@ std::unique_ptr<VolumeRenderPhase> VolumeRenderPhase::Builder::build()
                       .outHandle = &phase->m_pipelines.fog.marched.handles[0],
                       .pipelineConstantsProvider =
                           [](star::command::pipeline::CreatePipeline &cmd) {
-                              constexpr render_system::fog::ColorConstants kConstants{
-                                  .enableTrilinearInterpolationGridLookups = true};
+                              constexpr render_system::fog::shader::ColorConstants kConstants{
+                                  .useTrilinearInterpolationGridLookups = true};
                               render_system::fog::GetPipelineConstantsForColorMarch(cmd, kConstants);
                           }},
                      {.context = &c,

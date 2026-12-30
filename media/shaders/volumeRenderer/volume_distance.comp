@@ -4,6 +4,10 @@
 #include "struct_Light.comp"
 #include "struct_RayState.comp"
 
+const uint DISTANCE_MODE_METERS = 1u << 0u;
+const uint DISTANCE_MODE_EXTINCTION_COEFFICIENT = 1u << 1u;
+layout(constant_id = 0) const uint USE_DISTANCE_MODE = 1;
+
 layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
 #include "layout_pushConstants.comp"
 
@@ -157,7 +161,6 @@ bool forwardMarch(in pnanovdb_grid_handle_t grid, const uvec2 pixelCoord, const 
             }
         }
 
-        rayDistanceTraveled += ds;
         stepStart = stepEnd;
     }
 
@@ -184,16 +187,20 @@ void main()
     Ray localRay;
     localRay.origin = vec4(rayState.origin.xyz, 1.0);
     localRay.direction = vec4(rayState.direction.xyz, 0.0);
+    bool isValid = false;
+    float worldDistance = 0;
+    
+    if (USE_DISTANCE_MODE == DISTANCE_MODE_METERS)
+    {
+        isValid = forwardMarch(grid, uvec2(rayState.targetPixel), localRay, rayState.t0, rayState.tEnd,
+                               inverseModelMatrix, fogInfo.marchedFog_sigmaAbsorption * scale,
+                               fogInfo.marchedFog_sigmaScattering * scale, fogInfo.marchedFog_lightPropertyDirG,
+                               fogInfo.marchedFog_stepSizeDist / scale, fogInfo.marchedFog_stepSizeDist_light / scale,
+                               rayState.localDepthDistance, imageLoad(randomTexture, rayState.targetPixel),
+                               fogInfo.marchedFog_defaultDensity, fogInfo.marchedFog_densityMultiplier,
+                               fogInfo.marchedFog_distanceTransparencyCutoff, 0u, rayState.rayDistanceTraveled);
+        worldDistance = rayState.rayDistanceTraveled * scale;
+    }
 
-    bool isValid = forwardMarch(grid, uvec2(rayState.targetPixel), localRay, rayState.t0, rayState.tEnd,
-                                inverseModelMatrix, fogInfo.marchedFog_sigmaAbsorption * scale,
-                                fogInfo.marchedFog_sigmaScattering * scale, fogInfo.marchedFog_lightPropertyDirG,
-                                fogInfo.marchedFog_stepSizeDist / scale, fogInfo.marchedFog_stepSizeDist_light / scale,
-                                rayState.localDepthDistance, imageLoad(randomTexture, rayState.targetPixel),
-                                fogInfo.marchedFog_defaultDensity, fogInfo.marchedFog_densityMultiplier,
-                                fogInfo.marchedFog_distanceTransparencyCutoff, 0u, rayState.rayDistanceTraveled);
-
-    const float worldDistance = rayState.rayDistanceTraveled * scale;
-    // const bool isAtCutoff = rayState.rayDistanceTraveled >= rayState.localDepthDistance;
     writeDistanceInfo(worldDistance, isValid, rayState.targetPixel, uvec2(addCamInfo.cameraDimensions));
 }

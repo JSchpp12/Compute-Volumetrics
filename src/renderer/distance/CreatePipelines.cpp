@@ -1,9 +1,10 @@
 #include "renderer/distance/CreatePipelines.hpp"
 
+#include "render_system/fog/ConstantsFactory.hpp"
 #include "render_system/fog/ShaderFactory.hpp"
+#include "render_system/fog/shader/DistanceConstants.hpp"
 #include "renderer/PipelineLayoutAssembler.hpp"
 
-#include <Enums.hpp>
 #include <StarDescriptorBuilders.hpp>
 #include <StarPipeline.hpp>
 #include <StarShader.hpp>
@@ -18,7 +19,6 @@
 #include <star_common/Handle.hpp>
 #include <star_common/HandleTypeRegistry.hpp>
 #include <starlight/command/pipeline/CreatePipeline.hpp>
-#include <string>
 #include <vector>
 #include <vulkan/vulkan_enums.hpp>
 #include <vulkan/vulkan_handles.hpp>
@@ -72,6 +72,7 @@ static star::Handle BuildPipeline(vk::PipelineLayout computePipelineLayout,
 
     star::command::pipeline::CreatePipeline cmd;
     cmd.setComputePipeline().addShaderHandle(shaderHandle).setPipelineLayout(computePipelineLayout);
+    render_system::fog::GetPipelineConstantsForDistanceMarch(cmd, render_system::fog::shader::DistanceConstants{});
 
     context.commandBus->submit(cmd);
     return cmd.getReply().get();
